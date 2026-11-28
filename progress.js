@@ -2,17 +2,20 @@
 /* =========================================================
  * 進度系統：經驗值、等級、金幣、主題商店、個人紀錄
  * - 每打對一個字：經驗 + 字碼長度（例如 我 hqi = 3 點）、金幣 + 1
- * - 升級獎勵：金幣 + 新等級 × 10
+ * - 升級獎勵：每次升級 + 100 金幣；進入新的一輪再 + 500
  * - 全部存在使用者自己的瀏覽器（localStorage），不會上傳
  * ========================================================= */
 (function () {
   const THEMES = window.THEMES;
   const MAX_LV = 20;
-  const NEED = []; // 第 L 級所需的累積經驗
-  for (let L = 1; L <= MAX_LV; L++) NEED[L] = L === 1 ? 0 : Math.round(40 * Math.pow(L - 1, 2.2));
-  const LEVEL_BONUS = L => L * 10;
+  // 第 L 級所需的累積經驗：升到 Lv.20 需要 40,000 經驗（越後面越難升）
+  const LV20_XP = 40000;
+  const needFor = L => Math.round(LV20_XP * Math.pow((L - 1) / (MAX_LV - 1), 2.2));
+  const NEED = [];
+  for (let L = 1; L <= MAX_LV; L++) NEED[L] = needFor(L);
+  const LEVEL_BONUS = () => 100; // 每次升級送 100 金幣
   // 等級沒有上限：每 20 級為一輪，Lv.21 起換上新一輪的造型（從第一階段重新開始）
-  const CYCLE = Math.round(40 * Math.pow(MAX_LV, 2.2)); // 一輪所需經驗
+  const CYCLE = needFor(MAX_LV + 1); // 一輪所需經驗（Lv.20 的經驗條也要填滿）
   const REBIRTH_BONUS = 500;
   const TIERS = [
     null,
@@ -154,7 +157,7 @@
     // 測驗紀錄
     $('meTests').innerHTML = data.tests.length ? `<table>
       <thead><tr><th>時間</th><th>限時</th><th>速度</th><th>正確率</th><th>字數</th></tr></thead>
-      <tbody>${data.tests.map(r => `<tr><td>${r.date}</td><td>${r.min} 分鐘</td><td><b>${r.speed}</b> 字/分</td><td>${r.acc}%</td><td>${r.ok} / ${r.ok + r.bad}</td></tr>`).join('')}</tbody>
+      <tbody>${data.tests.slice(0, 15).map(r => `<tr><td>${r.date}</td><td>${r.min} 分鐘</td><td><b>${r.speed}</b> 字/分</td><td>${r.acc}%</td><td>${r.ok} / ${r.ok + r.bad}</td></tr>`).join('')}</tbody>
     </table>` : '<p class="empty">還沒有測驗紀錄，去「文章測驗」試試看吧！</p>';
 
     renderShop(p);
@@ -181,7 +184,7 @@
   }
 
   function renderShop({ L, abs }) {
-    $('shop').innerHTML = Object.entries(THEMES).map(([id, th]) => {
+    $('shop').innerHTML = Object.entries(THEMES).sort((a, b) => a[1].price - b[1].price).map(([id, th]) => {
       const owned = data.owned.includes(id), active = data.theme === id;
       let btn;
       if (active) btn = '<button class="btn" disabled>使用中</button>';
@@ -267,15 +270,101 @@
     // 文章測驗結束時呼叫，回傳是否破紀錄
     testDone(r) {
       const d = new Date();
-      data.tests.unshift({ date: `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`, ...r });
-      data.tests = data.tests.slice(0, 15);
+      data.tests.unshift({ date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`, ts: d.getTime(), ...r });
+      data.tests = data.tests.slice(0, 1000); // 保留所有測驗紀錄（最多 1000 筆）
       const isBest = r.speed > data.best && r.ok > 0;
       if (isBest) data.best = r.speed;
       saveNow();
       return isBest;
     },
     renderPanel,
+    renderHistory,
   };
+
+  /* ---------- 測驗成績紀錄（顯示在文章測驗分頁） ---------- */
+  let histFilter = 'all';
+  function renderHistory() {
+    const box = $('testHistory');
+    const chrono = data.tests.slice().reverse(); // 由舊到新
+    const list = histFilter === 'all' ? chrono : chrono.filter(t => String(t.min) === histFilter);
+    const seg = ['all', '1', '3', '5'].map(v =>
+      `<button data-hf="${v}" class="${histFilter === v ? 'on' : ''}">${v === 'all' ? '全部' : v + ' 分鐘'}</button>`).join('');
+    const head = `<div class="history-head"><h3>我的測驗成績（共 ${list.length} 次）</h3><div class="seg">${seg}</div></div>`;
+    if (!list.length) {
+      box.innerHTML = head + `<p class="empty">${chrono.length ? '這個時間長度還沒有測驗紀錄。' : '完成第一次測驗後，這裡會畫出你的進步曲線！'}</p>`;
+      return;
+    }
+    const avg = arr => arr.reduce((a, t) => a + t.speed, 0) / arr.length;
+    const first = list[0], last = list[list.length - 1];
+    const best = list.reduce((a, t) => (t.speed > a.speed ? t : a), list[0]);
+    let diff, diffLabel;
+    if (list.length >= 6) { diff = avg(list.slice(-5)) - avg(list.slice(0, 5)); diffLabel = '近 5 次平均 vs 最初 5 次'; }
+    else { diff = last.speed - first.speed; diffLabel = '最近一次 vs 第一次'; }
+    const sign = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+    const pct = first.speed ? ` (${sign((diff / (list.length >= 6 ? avg(list.slice(0, 5)) : first.speed)) * 100)}%)` : '';
+    const sum = `<div class="history-sum">
+      <div><b>${first.speed}</b><small>第一次（字/分）</small></div>
+      <div><b>${last.speed}</b><small>最近一次（字/分）</small></div>
+      <div><b>${best.speed}</b><small>最佳紀錄（字/分）</small></div>
+      <div><b class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${sign(diff)}${pct}</b><small>進步幅度：${diffLabel}</small></div>
+    </div>`;
+
+    // 速度折線圖
+    const W = Math.max(300, (box.clientWidth || 900) - 40), H = 210, pl = 40, pr = 14, pt = 14, pb = 26;
+    const max = Math.max(10, ...list.map(t => t.speed));
+    const step = [5, 10, 20, 25, 50, 100].find(v => max * 1.15 / v <= 5) || 100;
+    const yMax = Math.ceil((max * 1.15) / step) * step;
+    const n = list.length;
+    const x = i => (n === 1 ? pl + (W - pl - pr) / 2 : pl + (i / (n - 1)) * (W - pl - pr));
+    const y = v => pt + (1 - v / yMax) * (H - pt - pb);
+    let g = '';
+    for (let v = 0; v <= yMax; v += step) g += `<line class="chart-grid" x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="chart-axis" x="${pl - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`;
+    const every = Math.ceil(n / 8);
+    list.forEach((t, i) => { if (i % every === 0 || i === n - 1) g += `<text class="chart-axis" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">第${i + 1}次</text>`; });
+    const pts = list.map((t, i) => [x(i), y(t.speed)]);
+    const line = n > 1 ? `<path class="chart-line" d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}"/>` : '';
+    const dots = pts.map((p, i) => `<circle class="chart-dot${list[i] === best ? ' best' : ''}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${n > 60 ? 3 : 4.5}"/>`).join('');
+    const chart = `<p class="chart-title">打字速度（字/分），金色點是最佳紀錄</p>
+      <div class="chart-box" id="histChart"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}${line}
+        <line class="chart-cross" id="histCross" y1="${pt}" y2="${H - pb}" x1="0" x2="0" visibility="hidden"/>${dots}
+        <rect x="${pl}" y="0" width="${W - pl - pr}" height="${H}" fill="transparent" id="histHit"/></svg>
+        <div class="chart-tip" id="histTip" hidden></div></div>`;
+
+    // 完整表格（新到舊）
+    const rows = list.map((t, i) => {
+      const prev = list[i - 1], d = prev ? t.speed - prev.speed : null;
+      return `<tr><td>第 ${i + 1} 次</td><td>${t.date}</td><td>${t.min} 分鐘</td><td><b>${t.speed}</b> 字/分</td>
+        <td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d === null ? '—' : sign(d)}</td><td>${t.acc}%</td><td>${t.ok} / ${t.ok + t.bad}</td></tr>`;
+    }).reverse().join('');
+    const table = `<div class="history-table"><table><thead><tr><th>次數</th><th>時間</th><th>限時</th><th>速度</th><th>比上次</th><th>正確率</th><th>正確/總字數</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+
+    box.innerHTML = head + sum + chart + table;
+
+    // 滑鼠移過去顯示該次成績
+    const hit = $('histHit'), tip = $('histTip'), cross = $('histCross');
+    hit.addEventListener('pointermove', e => {
+      const r = hit.getBoundingClientRect();
+      const mx = e.clientX - r.left + pl;
+      let k = 0;
+      pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[k][0] - mx)) k = i; });
+      const t = list[k];
+      cross.setAttribute('x1', pts[k][0]); cross.setAttribute('x2', pts[k][0]); cross.setAttribute('visibility', 'visible');
+      tip.innerHTML = `第 ${k + 1} 次 · ${t.date}<br><b>${t.speed} 字/分</b>　正確率 ${t.acc}%　${t.min} 分鐘`;
+      tip.style.left = pts[k][0] + 'px';
+      tip.style.top = pts[k][1] + 'px';
+      tip.hidden = false;
+    });
+    hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
+  }
+  $('testHistory').addEventListener('click', e => {
+    const b = e.target.closest('[data-hf]');
+    if (b) { histFilter = b.dataset.hf; renderHistory(); }
+  });
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if ($('tab-test').classList.contains('active')) renderHistory(); }, 200);
+  });
 
   // 商店：購買 / 切換主題
   $('shop').addEventListener('click', e => {

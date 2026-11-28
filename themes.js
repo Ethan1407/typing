@@ -11,6 +11,7 @@
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const f = n => (+n).toFixed(1);
   function shade(hex, amt) {
+    if (hex.length === 4) hex = '#' + [...hex.slice(1)].map(c => c + c).join(''); // #fff → #ffffff
     const n = parseInt(hex.slice(1), 16);
     const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v + amt))));
     return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
@@ -796,4 +797,7 @@
       return wrap(L, this.levels[L][0], size, vb, fx.defs, s);
     },
   };
+
+  // 給其他主題檔（themes2.js）共用的繪圖工具
+  window.THEME_KIT = { rng, f, shade, star, rr, effects, wrap, shadow, line2 };
 })();

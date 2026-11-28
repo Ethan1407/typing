@@ -370,6 +370,7 @@ const test = {
         ${wrong.size ? '<button class="btn" id="resDrill">把錯字拿去單字練習</button>' : ''}
       </div>`;
     $('testResult').hidden = false;
+    XP.renderHistory();
     $('resAgain').onclick = () => this.reset();
     $('resNew').onclick = () => this.generate();
     if (wrong.size) $('resDrill').onclick = () => {
@@ -495,7 +496,8 @@ function switchTab(name) {
     syncDrillUI();
     if (customChanged && settings.set === 'custom') drill.reset(); else drill.render();
   }
-  if (name === 'test') test.update();
+  $('testHistory').hidden = name !== 'test';
+  if (name === 'test') { test.update(); XP.renderHistory(); }
 }
 function segSelect(rootId, attr, value) {
   document.querySelectorAll(`#${rootId} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(value)));

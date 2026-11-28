@@ -148,8 +148,9 @@ main { width: 100%; max-width: 980px; margin: 0 auto; padding: 20px 16px 8px; fl
 .test-text span { border-radius: 4px; transition: background .1s; }
 .test-text .punct { color: var(--muted); }
 .test-text .ok { color: var(--ok); }
-.test-text .bad { color: var(--bad); background: var(--bad-soft); text-decoration: underline wavy; text-underline-offset: 6px; }
-.test-text .cur { background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.test-text .bad { color: var(--bad); background: var(--bad-soft); }
+/* 目前的字用外框標示，不畫在筆畫上（以前的底線會蓋住字的下半部筆畫，看起來像變色） */
+.test-text .cur { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 1px; }
 .test-text .todo { color: var(--text); }
 .compose {
   display: flex; align-items: center; gap: 12px; width: 100%;
@@ -413,3 +414,41 @@ body.tier-rainbow::before {
 }
 .trophy b { color: var(--accent); }
 .trophy small { color: var(--muted); font-size: 11px; }
+
+/* ---------- 深色模式：提示字碼更明顯 ---------- */
+:root[data-theme="dark"] .slot.hint { color: #f4f1ea; opacity: .78; }
+:root[data-theme="dark"] .slot.hint.next { border-color: var(--accent); }
+:root[data-theme="dark"] .compose-hint { color: #f4f1ea; }
+
+/* ---------- 測驗成績紀錄 ---------- */
+.history { margin-top: 14px; }
+.history-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.history-head h3 { margin: 0; font-size: 17px; flex: 1; }
+.history-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.history-sum > div { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+.history-sum b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.history-sum small { color: var(--muted); font-size: 12px; }
+.history-sum .up { color: var(--ok); }
+.history-sum .down { color: var(--bad); }
+.chart-box { position: relative; }
+.chart-box svg { display: block; width: 100%; overflow: visible; }
+.chart-title { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-axis { fill: var(--muted); font-size: 11px; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.chart-dot.best { fill: #c98d1e; }
+.chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart-tip {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap;
+  transform: translate(-50%, -110%);
+}
+.chart-tip b { font-size: 14px; }
+.history-table { max-height: 260px; overflow-y: auto; margin-top: 12px; }
+.history-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.history-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.history-table td { padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.history-table .up { color: var(--ok); }
+.history-table .down { color: var(--bad); }
+@media (max-width: 720px) { .history-sum { grid-template-columns: repeat(2, 1fr); } }
