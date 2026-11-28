@@ -23,6 +23,18 @@
 | `data/cangjie-dict.js` | 倉頡五代碼表（由 `tools/build-dict.js` 產生） |
 | `data/cangjie3-dict.js` | 倉頡三代碼表（由 `tools/build-dict.js --cj3` 產生） |
 | `data/texts.js` | 練習文章與常用字表 |
+| `zi/` | 每個常用字的倉頡碼查詢頁（約 1000 頁）與常用字碼表，由 `tools/build-pages.js` 產生 |
+| `sitemap.xml` | 網站地圖，也由 `tools/build-pages.js` 產生 |
+
+## 單字頁與網站地圖
+
+`zi/` 底下的單字頁和 `sitemap.xml` 是程式產生的，請不要手動修改。碼表、常用字清單或網址改變後，執行：
+
+```
+node tools/build-pages.js
+```
+
+網站網址設定在 `tools/build-pages.js` 的 `SITE`。`vercel.json` 開啟了 `cleanUrls`，所以單字頁的網址是 `/zi/倉`（不需要 `.html`）。
 
 ## 授權與資料來源
 

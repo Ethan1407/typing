@@ -703,9 +703,26 @@ $('searchResult').addEventListener('click', e => {
   }
 });
 
+// 網址參數：/?q=字 直接查詢，/?practice=字 直接練習這些字（給單字頁的按鈕用）
+function applyUrlParams() {
+  const p = new URLSearchParams(location.search);
+  const q = (p.get('q') || '').trim(), practice = (p.get('practice') || '').trim();
+  if (practice && [...practice].some(c => DICT.has(c))) {
+    settings.custom = [...new Set([...practice, ...settings.custom])].join('').slice(0, 200);
+    settings.set = 'custom';
+    saveSettings(); syncDrillUI(); drill.reset();
+    switchTab('drill');
+  } else if (q) {
+    switchTab('search');
+    $('searchInput').value = q;
+    doSearch();
+  }
+}
+
 // 啟動
 kb.build();
 syncDrillUI();
 drill.reset();
 test.generate();
 switchTab('drill');
+applyUrlParams();

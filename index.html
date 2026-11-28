@@ -3,7 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>倉頡打字練習</title>
+  <title>倉頡打字練習｜免費線上倉頡輸入法練習、字碼查詢與打字測驗</title>
+  <meta name="description" content="免費線上倉頡輸入法練習網站：單字練習、限時文章打字測驗、用注音查倉頡碼與相似字，支援倉頡五代和三代。螢幕鍵盤只顯示倉頡字根，還有經驗值、每日目標和弱字分析，讓你從零開始學會倉頡。">
+  <link rel="canonical" href="https://typing-rosy-two.vercel.app/">
+  <!-- 分享預覽（Open Graph / Twitter） -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="倉頡打字練習">
+  <meta property="og:title" content="倉頡打字練習｜免費線上倉頡輸入法練習">
+  <meta property="og:description" content="單字練習、限時打字測驗、注音查倉頡碼，支援倉頡五代和三代，完全免費。">
+  <meta property="og:url" content="https://typing-rosy-two.vercel.app/">
+  <meta property="og:image" content="https://typing-rosy-two.vercel.app/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="zh_TW">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- 結構化資料：告訴搜尋引擎這是免費的線上學習工具 -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "倉頡打字練習", "alternateName": "倉頡練習", "url": "https://typing-rosy-two.vercel.app/", "description": "免費線上倉頡輸入法練習網站：單字練習、限時文章打字測驗、用注音查倉頡碼與相似字，支援倉頡五代和三代。螢幕鍵盤只顯示倉頡字根，還有經驗值、每日目標和弱字分析，讓你從零開始學會倉頡。", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "zh-Hant", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "image": "https://typing-rosy-two.vercel.app/icons/og-image.png", "featureList": ["倉頡單字練習（字根、常用字、難拆字、弱字）", "限時文章打字測驗與成績紀錄", "注音查倉頡碼與相似字比較", "倉頡五代／三代切換"]}</script>
   <!-- 網站圖示 -->
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -20,7 +35,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></div>
+    <h1 class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></h1>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="drill">單字練習</button>
       <button class="tab" data-tab="test">文章測驗</button>
@@ -215,6 +230,28 @@
     <!-- 測驗成績紀錄（只在文章測驗分頁顯示，放在鍵盤下方以免打字時被推開） -->
     <div class="card history" id="testHistory" hidden></div>
   </main>
+
+  <!-- 網站介紹（給第一次來的人和搜尋引擎看） -->
+  <section class="about">
+    <h2>關於倉頡打字練習</h2>
+    <p>這是一個免費的線上倉頡輸入法練習網站，不用安裝、不用註冊，打開就能練。畫面上的螢幕鍵盤只顯示倉頡字根，就算你的實體鍵盤上沒有印倉頡符號，也知道每個字根在哪個鍵。</p>
+    <div class="about-grid">
+      <div><h3>單字練習</h3><p>從 24 個字根開始，再練常用 300 字、850 字、難拆字，系統也會依照你的紀錄挑出最常打錯的「弱字」。</p></div>
+      <div><h3>文章測驗</h3><p>1、3、5 分鐘限時打字，計算每分鐘字數和正確率，並保留每一次成績，看得到自己的進步曲線。</p></div>
+      <div><h3>字碼查詢</h3><p>用注音打出想查的字，就能看到倉頡碼、拆字字根，以及字碼相近、容易混淆的字。也可以瀏覽<a href="/zi">常用字倉頡碼表</a>。</p></div>
+      <div><h3>持續進步</h3><p>打對字會獲得經驗值和金幣，等級提升時樹木、車子、城市等主題會跟著成長，還有每日目標幫你養成習慣。</p></div>
+    </div>
+    <h3>什麼是倉頡輸入法？</h3>
+    <p>倉頡輸入法是朱邦復先生在 1976 年發明的中文輸入法，依照字形把每個字拆成最多五個「字根」，例如「倉」拆成人、戈、日、口，打 OIAR。因為不需要知道讀音，只要看得懂字形就能打字，熟練之後速度很快，在台灣和香港都有許多使用者。</p>
+    <h3>倉頡三代和五代有什麼不同？</h3>
+    <p>兩個版本的字根和拆字規則大致相同，只有少數字的取碼不一樣。Windows 內建的倉頡多半接近三代，很多第三方輸入法使用五代。本網站兩種都支援，可以在右上角「設定」切換。</p>
+    <h3>怎麼開始？</h3>
+    <ol>
+      <li>把電腦切換成英文輸入（練習時網站會自己讀取按鍵）。</li>
+      <li>到「單字練習」選「字根」，先記熟 24 個字根的位置。</li>
+      <li>接著練常用字，再用「文章測驗」挑戰速度。</li>
+    </ol>
+  </section>
 
   <footer class="foot">
     <p id="footNote"></p>
