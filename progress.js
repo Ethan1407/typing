@@ -15,6 +15,7 @@
   for (let L = 1; L <= MAX_LV; L++) NEED[L] = needFor(L);
   const LEVEL_BONUS = () => 100; // 每次升級送 100 金幣
   const XP_PER_COIN = 5;          // 每 5 點經驗得 1 枚金幣
+  const GOAL_BONUS = 50;          // 每天第一次達成每日目標送 50 金幣
   // 等級沒有上限：每 20 級為一輪，Lv.21 起換上新一輪的造型（從第一階段重新開始）
   const CYCLE = needFor(MAX_LV + 1); // 一輪所需經驗（Lv.20 的經驗條也要填滿）
   const REBIRTH_BONUS = 500;
@@ -34,6 +35,8 @@
     xp: 0, chars: 0, total: 0, sec: 0, best: 0, tests: [], days: {},
     coins: 0, owned: ['tree'], theme: 'tree',
     trophies: [], // 每完成一輪得到一個收藏品 { theme, date }
+    goal: 100,     // 每日目標（打對的字數）
+    charStats: {}, // 每個字的紀錄 { 字: [練習次數, 錯誤次數, 累計毫秒] }
   });
   let data = blank();
   try { Object.assign(data, JSON.parse(localStorage.getItem('cj-xp')) || {}); } catch { /* 忽略 */ }
@@ -107,6 +110,25 @@
     $('xpChipBar').style.width = (p.pct * 100).toFixed(1) + '%';
     $('xpChipCoins').textContent = data.coins.toLocaleString();
     $('xpChip').title = `第 ${p.cycle} 輪 · 經驗 ${p.cur} / ${p.need}`;
+    renderGoal();
+  }
+
+  function renderGoal() {
+    const td = data.days[dayKey()] || { chars: 0 };
+    const pctG = Math.min(1, td.chars / data.goal);
+    $('goalNum').textContent = `${Math.min(td.chars, data.goal)} / ${data.goal}`;
+    $('goalRing').style.setProperty('--p', (pctG * 100).toFixed(1));
+    $('goalRing').classList.toggle('done', pctG >= 1);
+    $('goalPill').title = pctG >= 1 ? '今天的目標已經達成了！' : `今日目標：再打對 ${data.goal - td.chars} 個字`;
+  }
+
+  // 弱字：錯誤率越高、平均打字時間越長，分數越高
+  function weakList(n) {
+    return Object.entries(data.charStats)
+      .filter(([, s]) => s[0] >= 1 && (s[1] > 0 || s[2] / s[0] > 2500))
+      .map(([ch, s]) => ({ ch, att: s[0], err: s[1], avg: s[2] / s[0], score: ((s[1] + 0.5) / (s[0] + 1)) * (1 + s[2] / s[0] / 2500) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, n);
   }
 
   function renderPanel() {
@@ -162,6 +184,14 @@
     </table>` : '<p class="empty">還沒有測驗紀錄，去「文章測驗」試試看吧！</p>';
 
     renderShop(p);
+
+    // 最需要加強的字
+    const weak = weakList(16);
+    $('meWeak').innerHTML = weak.length
+      ? weak.map(w => `<button class="weak-item" data-weak="${w.ch}" title="練習 ${w.att} 次，錯 ${w.err} 次，平均 ${(w.avg / 1000).toFixed(1)} 秒">
+          <b>${w.ch}</b><span>錯 ${Math.round((w.err / w.att) * 100)}%</span><span>${(w.avg / 1000).toFixed(1)} 秒</span></button>`).join('')
+      : '<p class="empty">多練習一些字之後，這裡會列出你最常打錯、打最慢的字。</p>';
+    $('weakDrill').disabled = weak.length < 3;
 
     // 收藏櫃
     $('trophies').innerHTML = data.trophies.length
@@ -306,6 +336,11 @@
       const d = today();
       data.total++; d.total++;
       if (ok) { data.chars++; d.chars++; }
+      if (!d.goalDone && d.chars >= data.goal) {
+        d.goalDone = true;
+        data.coins += GOAL_BONUS;
+        toast(`<div class="goal-ring done" style="--p:100;width:64px;height:64px"></div><div><small>達成今日目標！獎勵 🪙 +${GOAL_BONUS}</small><b>今天打對 ${d.chars} 個字</b><span>明天也要繼續保持喔！</span></div>`);
+      }
       if (xp) {
         const coinGain = Math.floor((data.xp + xp) / XP_PER_COIN) - Math.floor(data.xp / XP_PER_COIN); // 餘數會累積到下一個字
         data.xp += xp;
@@ -317,9 +352,22 @@
         else if (abs > shownLevel) { shownLevel = abs; levelUp(levelOf(data.xp), abs); }
         renderChip();
       }
+      renderGoal();
+      $('xpChipCoins').textContent = data.coins.toLocaleString();
       save();
       if (panelOpen()) renderPanel();
     },
+    // 每個字的練習紀錄（給弱字分析用）
+    charStat(ch, ok, ms) {
+      const s = data.charStats[ch] || (data.charStats[ch] = [0, 0, 0]);
+      s[0]++;
+      if (!ok) s[1]++;
+      s[2] += Math.min(Math.max(ms, 0), 10000); // 超過 10 秒視為分心，只算 10 秒
+      save();
+    },
+    weakChars: n => weakList(n).map(w => w.ch),
+    getGoal: () => data.goal,
+    setGoal(v) { data.goal = v; saveNow(); renderGoal(); },
     // 每次按鍵呼叫：累計練習時間（停超過 20 秒視為休息，不計入）
     activity() {
       const now = performance.now();
@@ -444,6 +492,20 @@
     renderChip();
     renderPanel();
   });
+
+  // 弱字：點字查字碼、一鍵練習
+  $('meWeak').addEventListener('click', e => {
+    const b = e.target.closest('[data-weak]');
+    if (!b) return;
+    document.querySelector('.tab[data-tab="search"]').click();
+    $('searchInput').value = b.dataset.weak;
+    $('searchBtn').click();
+  });
+  $('weakDrill').addEventListener('click', () => {
+    document.querySelector('.tab[data-tab="drill"]').click();
+    document.querySelector('#drillSet [data-set="weak"]').click();
+  });
+  $('goalPill').addEventListener('click', () => document.querySelector('.tab[data-tab="me"]').click());
 
   $('treeReset').addEventListener('click', () => {
     if (!confirm('確定要清除所有紀錄嗎？經驗值、等級、收藏品、金幣、已購買的主題、打字數、練習時間都會歸零，而且無法復原。')) return;

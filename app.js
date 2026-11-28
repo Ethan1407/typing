@@ -96,6 +96,7 @@ const kb = {
     if (l && this.keys[l]) this.keys[l].classList.add('next');
   },
   flash(l, ok = true) {
+    sfx(ok ? 'key' : 'bad');
     const k = this.keys[l];
     if (!k) return;
     k.classList.add('press');
@@ -103,6 +104,23 @@ const kb = {
     setTimeout(() => k.classList.remove('press', 'wrong'), ok ? 110 : 260);
   },
 };
+
+/* =========================================================
+ * 打字音效（設定裡可開關）
+ * ========================================================= */
+let audioCtx = null;
+function sfx(type) {
+  if (!settings.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    const cfg = { key: [1700, 0.035, 'square', 0.03], bad: [180, 0.12, 'sawtooth', 0.05], ok: [880, 0.09, 'sine', 0.06] }[type];
+    if (!cfg) return;
+    o.type = cfg[2]; o.frequency.value = cfg[0];
+    g.gain.setValueAtTime(cfg[3], t); g.gain.exponentialRampToValueAtTime(0.0001, t + cfg[1]);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + cfg[1]);
+  } catch { /* 瀏覽器不支援就算了 */ }
+}
 
 /* =========================================================
  * 單字練習
@@ -119,6 +137,10 @@ const drill = {
       case 'custom': {
         const list = [...new Set([...settings.custom])].filter(c => DICT.has(c));
         return list.length ? list : COMMON.slice(0, 300);
+      }
+      case 'weak': { // 依照練習紀錄，挑錯最多、打最慢的字
+        const list = XP.weakChars(30);
+        return list.length >= 3 ? list : COMMON.slice(0, 300);
       }
     }
     return COMMON;
@@ -188,6 +210,8 @@ const drill = {
         this.streak = this.charErr === 0 && !this.revealed ? this.streak + 1 : 0;
         // 一次就打對才算「正確」；看過答案的不給經驗
         XP.record(this.charErr === 0 && !this.revealed, this.revealed ? 0 : nb.length);
+        XP.charStat(this.cur, this.charErr === 0 && !this.revealed, performance.now() - this.t0);
+        sfx('ok');
         this.lock = true;
         this.render();
         kb.setNext(null);
@@ -225,7 +249,7 @@ const test = {
   },
   reset() {
     clearInterval(this.timer);
-    Object.assign(this, { pos: 0, buf: '', started: false, ended: false, startAt: 0, usedHint: false });
+    Object.assign(this, { pos: 0, buf: '', started: false, ended: false, startAt: 0, usedHint: false, lastCommit: 0 });
     this.items = [...this.text].map(ch => ({ ch, punct: !DICT.has(ch), typed: null, ok: false }));
     const box = $('testText');
     box.innerHTML = '';
@@ -327,6 +351,9 @@ const test = {
       if (!it.recorded) { // 只算第一次送出，倒回去重打不重複計分
         it.recorded = true;
         XP.record(it.ok, it.ok ? this.buf.length : 0);
+        const now = performance.now();
+        XP.charStat(it.ch, it.ok, now - (this.lastCommit || this.startAt));
+        this.lastCommit = now;
       }
       this.spans[this.pos].className = it.ok ? 'ok' : 'bad';
       this.spans[this.pos].title = it.ok ? '' : `你打：${toRadicals(this.buf)}　正確：${codesOf(it.ch).map(toRadicals).join(' / ')}`;
@@ -494,7 +521,7 @@ function switchTab(name) {
   activeTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
-  $('keyboard').hidden = name === 'search' || name === 'me';
+  $('keyboard').hidden = name === 'search' || name === 'me' || !!settings.blind;
   if (name === 'me') XP.renderPanel();
   if (name === 'search') { kb.setNext(null); $('searchInput').focus(); }
   else { document.activeElement && document.activeElement.blur(); }
@@ -526,6 +553,11 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' && t.type === 'text' || t.tagName === 'TEXTAREA')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Tab' && activeTab === 'test') { // Tab：同一篇重來；Shift+Tab：換一篇
+    e.preventDefault();
+    if (e.shiftKey) test.generate(); else test.reset();
+    return;
+  }
   $('imeWarn').hidden = e.key !== 'Process';
   let k = null;
   const m = /^Key([A-Z])$/.exec(e.code);
@@ -552,6 +584,26 @@ $('optLetters').addEventListener('change', e => {
   $('keyboard').classList.toggle('show-letters', settings.letters);
   e.target.blur();
 });
+
+// 設定選單
+$('settingsBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const open = $('settingsMenu').hidden;
+  $('settingsMenu').hidden = !open;
+  $('settingsBtn').setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!$('settingsMenu').hidden && !e.target.closest('.settings')) { $('settingsMenu').hidden = true; $('settingsBtn').setAttribute('aria-expanded', 'false'); }
+});
+$('optBlind').checked = !!settings.blind;
+$('optBlind').addEventListener('change', e => {
+  settings.blind = e.target.checked; saveSettings(); e.target.blur();
+  $('keyboard').hidden = activeTab === 'search' || activeTab === 'me' || settings.blind;
+});
+$('optSound').checked = !!settings.sound;
+$('optSound').addEventListener('change', e => { settings.sound = e.target.checked; saveSettings(); e.target.blur(); sfx('ok'); });
+$('optGoal').value = String(XP.getGoal());
+$('optGoal').addEventListener('change', e => { XP.setGoal(Number(e.target.value)); e.target.blur(); });
 
 // 深色模式開關（預設為淺色）
 const applyTheme = () => { document.documentElement.dataset.theme = settings.dark ? 'dark' : 'light'; };

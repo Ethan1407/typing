@@ -28,12 +28,25 @@
       </span>
       <span class="coin-pill" title="金幣：每累積 5 點經驗得 1 枚">🪙 <b id="xpChipCoins">0</b></span>
     </button>
-    <label class="switch" title="在鍵盤上同時顯示英文字母">
-      <input type="checkbox" id="optLetters"> 顯示英文鍵
-    </label>
-    <label class="switch">
-      <input type="checkbox" id="optDark"> 深色模式
-    </label>
+    <button class="goal-pill" id="goalPill" title="今日目標：打對的字數">
+      <span class="goal-ring" id="goalRing"></span>
+      <span><small>今日目標</small><b id="goalNum">0 / 100</b></span>
+    </button>
+    <div class="settings">
+      <button class="btn settings-btn" id="settingsBtn" aria-expanded="false" aria-haspopup="true">⚙️ 設定</button>
+      <div class="settings-menu" id="settingsMenu" hidden>
+        <label class="switch"><input type="checkbox" id="optLetters"> 鍵盤顯示英文字母</label>
+        <label class="switch"><input type="checkbox" id="optBlind"> 盲打模式（隱藏螢幕鍵盤）</label>
+        <label class="switch"><input type="checkbox" id="optSound"> 打字音效</label>
+        <label class="switch"><input type="checkbox" id="optDark"> 深色模式</label>
+        <label class="goal-set">🎯 每日目標
+          <select id="optGoal">
+            <option value="30">30 字</option><option value="50">50 字</option><option value="100">100 字</option>
+            <option value="200">200 字</option><option value="300">300 字</option><option value="500">500 字</option>
+          </select>
+        </label>
+      </div>
+    </div>
   </header>
 
   <div id="imeWarn" class="ime-warn" hidden>偵測到中文輸入法，請先切換成英文輸入（通常按 Shift 或 Ctrl+Space）再練習。</div>
@@ -46,6 +59,7 @@
           <button data-set="radical">字根</button>
           <button data-set="common300" class="on">常用 300 字</button>
           <button data-set="common">常用 850 字</button>
+          <button data-set="weak" title="依照你的練習紀錄，挑出最常打錯、打最慢的字">弱字</button>
           <button data-set="custom">自訂</button>
         </div>
         <label class="switch"><input type="checkbox" id="drillHint" checked> 提示字碼</label>
@@ -102,7 +116,7 @@
           <span class="compose-buf" id="testBuf"></span>
           <span class="compose-hint" id="testHintText"></span>
         </div>
-        <div class="drill-msg">按鍵盤輸入字碼，<kbd>空白鍵</kbd> 送出 · <kbd>Backspace</kbd> 刪除／回上一字 · 第一個按鍵開始計時</div>
+        <div class="drill-msg">按鍵盤輸入字碼，<kbd>空白鍵</kbd> 送出 · <kbd>Backspace</kbd> 刪除／回上一字 · <kbd>Tab</kbd> 重來 · <kbd>Shift</kbd>+<kbd>Tab</kbd> 換一篇 · 第一個按鍵開始計時</div>
       </div>
 
       <div class="result" id="testResult" hidden></div>
@@ -157,6 +171,14 @@
           <h4>最近的文章測驗</h4>
           <div class="me-tests" id="meTests"></div>
         </div>
+      </div>
+
+      <div class="card weak-card">
+        <div class="weak-head">
+          <h4>最需要加強的字 <small>（依照錯誤率和打字速度自動分析，點字可以查字碼）</small></h4>
+          <button class="btn primary" id="weakDrill">練習這些弱字</button>
+        </div>
+        <div class="weak-list" id="meWeak"></div>
       </div>
 
       <h3 class="sec-title">收藏櫃 <small>（每升滿 20 級，就會收藏一個傳說等級的造型）</small></h3>

@@ -500,3 +500,48 @@ body.tier-rainbow::before {
 .shop-item .shop-btns { align-self: stretch; flex-wrap: nowrap; }
 .shop-btns .btn { white-space: nowrap; }
 .shop-lack { font-size: 12px; color: var(--muted); }
+
+/* ---------- 設定選單 ---------- */
+.settings { position: relative; }
+.settings-btn { white-space: nowrap; }
+.settings-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; min-width: 240px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.14); display: flex; flex-direction: column; gap: 10px;
+}
+.settings-menu .switch { color: var(--text); }
+.goal-set { display: flex; align-items: center; gap: 8px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.goal-set select { font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+
+/* ---------- 每日目標 ---------- */
+.goal-pill {
+  display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 12px; padding: 4px 12px 4px 6px; text-align: left; line-height: 1.2;
+}
+.goal-pill:hover { border-color: var(--accent); }
+.goal-pill small { display: block; font-size: 11px; color: var(--muted); }
+.goal-pill b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.goal-ring {
+  --p: 0; width: 32px; height: 32px; border-radius: 50%; flex: none; position: relative;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0);
+}
+.goal-ring::after { content: "🎯"; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 13px; }
+.goal-ring.done { background: conic-gradient(var(--ok) 100%, var(--ok) 0); }
+.goal-ring.done::after { content: "✓"; color: var(--ok); font-weight: 700; }
+.lv-toast .goal-ring::after { inset: 7px; font-size: 26px; }
+
+/* ---------- 弱字 ---------- */
+.weak-card { margin-top: 14px; }
+.weak-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.weak-head h4 { margin: 0; font-size: 15px; flex: 1; }
+.weak-head h4 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.weak-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.weak-item {
+  display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 11px; color: var(--muted);
+}
+.weak-item:hover { border-color: var(--accent); }
+.weak-item b { font-family: var(--serif); font-size: 26px; font-weight: 400; color: var(--text); }
+.weak-item span:first-of-type { color: var(--bad); }
+.weak-list .empty { flex: 1; padding: 16px; }
+@media (max-width: 720px) { .goal-pill small { display: none; } }
