@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>倉頡打字練習</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">倉</span>倉頡打字練習</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="drill">單字練習</button>
+      <button class="tab" data-tab="test">文章測驗</button>
+      <button class="tab" data-tab="search">字碼查詢</button>
+      <button class="tab" data-tab="me">個人中心</button>
+    </nav>
+    <button class="xp-chip" id="xpChip" data-goto="me">
+      <span class="xp-tree" id="xpChipTree"></span>
+      <span class="xp-info">
+        <span><b id="xpChipLv">Lv.1</b> <span id="xpChipName">種子</span></span>
+        <span class="xp-bar"><i id="xpChipBar"></i></span>
+      </span>
+      <span class="coin-pill" title="金幣：每打對一個字 +1">🪙 <b id="xpChipCoins">0</b></span>
+    </button>
+    <label class="switch" title="在鍵盤上同時顯示英文字母">
+      <input type="checkbox" id="optLetters"> 顯示英文鍵
+    </label>
+    <label class="switch">
+      <input type="checkbox" id="optDark"> 深色模式
+    </label>
+  </header>
+
+  <div id="imeWarn" class="ime-warn" hidden>偵測到中文輸入法，請先切換成英文輸入（通常按 Shift 或 Ctrl+Space）再練習。</div>
+
+  <main>
+    <!-- ========== 單字練習 ========== -->
+    <section id="tab-drill" class="panel active">
+      <div class="toolbar">
+        <div class="seg" id="drillSet">
+          <button data-set="radical">字根</button>
+          <button data-set="common300" class="on">常用 300 字</button>
+          <button data-set="common">常用 850 字</button>
+          <button data-set="custom">自訂</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="drillHint" checked> 提示字碼</label>
+      </div>
+      <div id="customBox" class="custom-box" hidden>
+        <textarea id="customChars" rows="2" placeholder="把想練習的字貼在這裡（也可以從「字碼查詢」加入）"></textarea>
+        <button id="customApply" class="btn">開始練習這些字</button>
+      </div>
+
+      <div class="stage">
+        <div class="drill-row">
+          <div class="drill-char" id="drillChar">　</div>
+          <div class="drill-queue" id="drillQueue"></div>
+        </div>
+        <div class="code-slots" id="drillSlots"></div>
+        <div class="drill-msg" id="drillMsg">直接按鍵盤輸入字碼 · <kbd>空白鍵</kbd> 看答案 · <kbd>Esc</kbd> 跳過</div>
+      </div>
+
+      <div class="stats">
+        <div><span id="dDone">0</span><small>已完成</small></div>
+        <div><span id="dAcc">100%</span><small>正確率</small></div>
+        <div><span id="dSpeed">0.0</span><small>秒 / 字</small></div>
+        <div><span id="dStreak">0</span><small>連續答對</small></div>
+      </div>
+    </section>
+
+    <!-- ========== 文章測驗 ========== -->
+    <section id="tab-test" class="panel">
+      <div class="toolbar">
+        <div class="seg" id="testTime">
+          <button data-min="1">1 分鐘</button>
+          <button data-min="3" class="on">3 分鐘</button>
+          <button data-min="5">5 分鐘</button>
+        </div>
+        <div class="seg" id="testSource">
+          <button data-src="passage" class="on">隨機文章</button>
+          <button data-src="chars">隨機常用字</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="testHint"> 提示字碼</label>
+        <button class="btn" id="testNew">重新產生</button>
+      </div>
+
+      <div class="stats test-stats">
+        <div><span id="tTime">3:00</span><small>剩餘時間</small></div>
+        <div><span id="tSpeed">0</span><small>字 / 分</small></div>
+        <div><span id="tAcc">100%</span><small>正確率</small></div>
+        <div><span id="tCount">0</span><small>已打字數</small></div>
+      </div>
+
+      <div class="stage">
+        <div class="test-text" id="testText"></div>
+        <div class="compose">
+          <span class="compose-label">輸入中</span>
+          <span class="compose-buf" id="testBuf"></span>
+          <span class="compose-hint" id="testHintText"></span>
+        </div>
+        <div class="drill-msg">按鍵盤輸入字碼，<kbd>空白鍵</kbd> 送出 · <kbd>Backspace</kbd> 刪除／回上一字 · 第一個按鍵開始計時</div>
+      </div>
+
+      <div class="result" id="testResult" hidden></div>
+    </section>
+
+    <!-- ========== 字碼查詢 ========== -->
+    <section id="tab-search" class="panel">
+      <div class="search-box">
+        <input id="searchInput" type="text" autocomplete="off"
+               placeholder="用注音（或任何輸入法）打出要查的字，按 Enter">
+        <button class="btn" id="searchBtn">查詢</button>
+      </div>
+      <p class="search-tip">可以一次查好幾個字；也可以輸入英文字碼（例如 <code>hqi</code>）反查是哪些字。</p>
+      <div id="searchResult"></div>
+    </section>
+
+    <!-- ========== 個人中心 ========== -->
+    <section id="tab-me" class="panel">
+      <div class="tree-hero">
+        <div class="tree-big" id="treeBig"></div>
+        <div class="tree-info">
+          <div id="treeCycle"></div>
+          <div class="tree-lv">Lv.<b id="treeLv">1</b> <span>/ 20</span></div>
+          <h2 id="treeName">種子</h2>
+          <p id="treeDesc"></p>
+          <div class="xp-bar big"><i id="treeBar"></i></div>
+          <div class="tree-nums" id="treeNums"></div>
+          <div class="me-coins">🪙 <b id="meCoins">0</b> 金幣</div>
+          <p class="tree-rule">獎勵怎麼算：Lv.20 的經驗條填滿後會「轉生」回到 Lv.1 開始下一輪（送 500 金幣），可以無限輪迴。每打對一個字，獲得該字倉頡字碼長度的經驗（例如「我」<code>hqi</code> 是 3 點），以及 1 枚金幣；每次升級再送「等級 × 10」金幣。單字練習按空白鍵看答案的字沒有獎勵。</p>
+        </div>
+      </div>
+
+      <h3 class="sec-title">練習紀錄 <small>（存在這台電腦的瀏覽器裡）</small></h3>
+      <div class="me-grid">
+        <div><span id="meTotal">0</span><small>總打字數</small></div>
+        <div><span id="meAcc">—</span><small>正確率</small></div>
+        <div><span id="meTime">0 秒</span><small>練習時間</small></div>
+        <div><span id="meCorrect">0</span><small>打對的字</small></div>
+        <div><span id="meXp">0</span><small>累積經驗</small></div>
+        <div><span id="meBest">—</span><small>測驗最佳速度</small></div>
+        <div><span id="meStreak">0 天</span><small>連續練習</small></div>
+        <div><span id="meDays">0 天</span><small>累計練習天數</small></div>
+      </div>
+      <div class="me-today"><b>今天</b>　<span id="meToday"></span></div>
+
+      <div class="me-cols">
+        <div class="card">
+          <h4>最近 14 天打字數</h4>
+          <div class="bar-chart" id="meChart"></div>
+        </div>
+        <div class="card">
+          <h4>最近的文章測驗</h4>
+          <div class="me-tests" id="meTests"></div>
+        </div>
+      </div>
+
+      <h3 class="sec-title">收藏櫃 <small>（每完成一輪 Lv.1～20，就會收藏一個傳說等級的造型）</small></h3>
+      <div class="trophies" id="trophies"></div>
+
+      <h3 class="sec-title">主題商店 <small>（用金幣買新主題，等級會沿用）</small></h3>
+      <div class="shop" id="shop"></div>
+
+      <h3 class="sec-title" id="roadTitle">成長之路</h3>
+      <div class="road" id="treeRoad"></div>
+      <div class="me-foot"><button class="btn" id="treeReset">清除所有紀錄</button></div>
+    </section>
+
+    <!-- ========== 螢幕鍵盤（練習與測驗共用） ========== -->
+    <div class="keyboard" id="keyboard"></div>
+  </main>
+
+  <footer class="foot">碼表：倉頡五代（Rime cangjie5，GPL）。如果你用的倉頡輸入法是其他版本（例如三代），少數字的拆法可能不同。</footer>
+
+  <script src="data/cangjie-dict.js"></script>
+  <script src="data/texts.js"></script>
+  <div class="lv-toast" id="lvToast" hidden></div>
+
+  <script src="themes.js"></script>
+  <script src="progress.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,601 @@
+'use strict';
+
+/* =========================================================
+ * 資料
+ * ========================================================= */
+const RADICAL = {
+  a: '日', b: '月', c: '金', d: '木', e: '水', f: '火', g: '土',
+  h: '竹', i: '戈', j: '十', k: '大', l: '中', m: '一', n: '弓',
+  o: '人', p: '心', q: '手', r: '口', s: '尸', t: '廿', u: '山',
+  v: '女', w: '田', x: '難', y: '卜', z: '重',
+};
+const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const BLANK_KEYS = ['[]', ';\'', ',./']; // 右手沒用到的鍵，只畫空白鍵帽
+
+const DICT = new Map();      // 字 -> [字碼...]
+const CODE2CH = new Map();   // 字碼 -> [字...]
+for (const line of window.CJ_RAW.split('\n')) {
+  const ch = String.fromCodePoint(line.codePointAt(0));
+  const codes = line.slice(ch.length).split(',');
+  DICT.set(ch, codes);
+  for (const c of codes) {
+    if (!CODE2CH.has(c)) CODE2CH.set(c, []);
+    CODE2CH.get(c).push(ch);
+  }
+}
+const COMMON = [...new Set([...window.COMMON_CHARS])].filter(c => DICT.has(c));
+const COMMON_RANK = new Map(COMMON.map((c, i) => [c, i]));
+const rank = ch => COMMON_RANK.has(ch) ? COMMON_RANK.get(ch)
+  : 10000 + (ch.codePointAt(0) >= 0x4e00 ? 0 : 50000) + ch.codePointAt(0) / 1e6;
+
+const codesOf = ch => DICT.get(ch) || [];
+const toRadicals = code => [...code].map(l => RADICAL[l]).join('');
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// 在多個字碼中，挑出跟目前已輸入部分相符的那一個（沒有就用第一個）
+const codeFor = (ch, buf) => codesOf(ch).find(c => c.startsWith(buf)) || codesOf(ch)[0] || '';
+
+/* =========================================================
+ * 設定（存在瀏覽器）
+ * ========================================================= */
+const settings = Object.assign(
+  { letters: false, drillHint: true, testHint: false, set: 'common300', min: 3, src: 'passage', custom: '' },
+  (() => { try { return JSON.parse(localStorage.getItem('cj-settings')) || {}; } catch { return {}; } })()
+);
+const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
+
+/* =========================================================
+ * 螢幕鍵盤
+ * ========================================================= */
+const kb = {
+  keys: {},
+  build() {
+    const root = $('keyboard');
+    ROWS.forEach((row, ri) => {
+      const r = document.createElement('div');
+      r.className = 'kb-row';
+      for (const l of row) {
+        const k = document.createElement('div');
+        k.className = 'k' + (l === 'f' || l === 'j' ? ' home' : '');
+        k.dataset.l = l;
+        k.innerHTML = `<small>${l}</small>${RADICAL[l]}`;
+        r.appendChild(k);
+        this.keys[l] = k;
+      }
+      for (const l of BLANK_KEYS[ri]) {
+        const k = document.createElement('div');
+        k.className = 'k blank';
+        k.innerHTML = `<small>${esc(l)}</small>`;
+        r.appendChild(k);
+      }
+      root.appendChild(r);
+    });
+    const r = document.createElement('div');
+    r.className = 'kb-row';
+    const sp = document.createElement('div');
+    sp.className = 'k space';
+    sp.dataset.l = ' ';
+    sp.textContent = '空白鍵（送出）';
+    r.appendChild(sp);
+    this.keys[' '] = sp;
+    root.appendChild(r);
+    // 點螢幕上的鍵也能輸入（手機用）
+    root.addEventListener('pointerdown', e => {
+      const k = e.target.closest('.k');
+      if (k && k.dataset.l) { e.preventDefault(); onInput(k.dataset.l === ' ' ? 'space' : k.dataset.l); }
+    });
+  },
+  setNext(l) {
+    for (const k of Object.values(this.keys)) k.classList.remove('next');
+    if (l && this.keys[l]) this.keys[l].classList.add('next');
+  },
+  flash(l, ok = true) {
+    const k = this.keys[l];
+    if (!k) return;
+    k.classList.add('press');
+    if (!ok) k.classList.add('wrong');
+    setTimeout(() => k.classList.remove('press', 'wrong'), ok ? 110 : 260);
+  },
+};
+
+/* =========================================================
+ * 單字練習
+ * ========================================================= */
+const drill = {
+  queue: [], cur: '', buf: '', charErr: 0, revealed: false, t0: 0, lock: false,
+  done: 0, keysOk: 0, keysAll: 0, times: [], streak: 0,
+
+  pool() {
+    switch (settings.set) {
+      case 'radical': return [...window.RADICAL_CHARS];
+      case 'common300': return COMMON.slice(0, 300);
+      case 'common': return COMMON;
+      case 'custom': {
+        const list = [...new Set([...settings.custom])].filter(c => DICT.has(c));
+        return list.length ? list : COMMON.slice(0, 300);
+      }
+    }
+    return COMMON;
+  },
+  reset() {
+    Object.assign(this, { queue: [], done: 0, keysOk: 0, keysAll: 0, times: [], streak: 0 });
+    this.next();
+  },
+  fill() {
+    const pool = this.pool();
+    while (this.queue.length < 8) {
+      let c = pick(pool);
+      if (pool.length > 3) while (c === this.queue[this.queue.length - 1] || c === this.cur) c = pick(pool);
+      this.queue.push(c);
+    }
+  },
+  next() {
+    this.fill();
+    this.cur = this.queue.shift();
+    this.fill();
+    Object.assign(this, { buf: '', charErr: 0, revealed: false, t0: 0, lock: false });
+    $('drillChar').classList.remove('ok');
+    this.render();
+  },
+  render() {
+    $('drillChar').textContent = this.cur;
+    $('drillQueue').innerHTML = this.queue.slice(0, 6).map(c => `<span>${c}</span>`).join('');
+    const code = codeFor(this.cur, this.buf);
+    const showAll = settings.drillHint || this.revealed;
+    let html = '';
+    for (let i = 0; i < code.length; i++) {
+      const l = code[i];
+      if (i < this.buf.length) html += `<div class="slot done">${RADICAL[l]}<small>${l}</small></div>`;
+      else if (showAll || i < this.buf.length + (this.charErr >= 2 ? 1 : 0))
+        html += `<div class="slot hint${i === this.buf.length ? ' next' : ''}">${RADICAL[l]}</div>`;
+      else html += `<div class="slot${i === this.buf.length ? ' next' : ''}"></div>`;
+    }
+    $('drillSlots').innerHTML = html;
+    const nextL = code[this.buf.length];
+    kb.setNext(showAll || this.charErr >= 2 ? nextL : null);
+
+    const acc = this.keysAll ? Math.round(this.keysOk / this.keysAll * 100) : 100;
+    const avg = this.times.length ? this.times.reduce((a, b) => a + b, 0) / this.times.length / 1000 : 0;
+    $('dDone').textContent = this.done;
+    $('dAcc').textContent = acc + '%';
+    $('dSpeed').textContent = avg.toFixed(1);
+    $('dStreak').textContent = this.streak;
+  },
+  key(k) {
+    if (this.lock) return;
+    if (k === 'enter') return;
+    if (k === 'escape') { this.streak = 0; this.next(); return; }
+    if (k === 'space') { this.revealed = true; this.streak = 0; this.render(); return; }
+    if (k === 'backspace') { this.buf = this.buf.slice(0, -1); this.render(); return; }
+    if (!this.t0) this.t0 = performance.now();
+    const nb = this.buf + k;
+    const codes = codesOf(this.cur);
+    this.keysAll++;
+    if (codes.some(c => c.startsWith(nb))) {
+      this.keysOk++;
+      this.buf = nb;
+      kb.flash(k, true);
+      if (codes.includes(nb)) {
+        this.done++;
+        this.times.push(performance.now() - this.t0);
+        if (this.times.length > 30) this.times.shift();
+        this.streak = this.charErr === 0 && !this.revealed ? this.streak + 1 : 0;
+        // 一次就打對才算「正確」；看過答案的不給經驗
+        XP.record(this.charErr === 0 && !this.revealed, this.revealed ? 0 : nb.length);
+        this.lock = true;
+        this.render();
+        kb.setNext(null);
+        $('drillChar').classList.add('ok');
+        setTimeout(() => this.next(), 220);
+        return;
+      }
+    } else {
+      this.charErr++;
+      this.streak = 0;
+      kb.flash(k, false);
+      const el = $('drillChar');
+      el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    }
+    this.render();
+  },
+};
+
+/* =========================================================
+ * 文章測驗
+ * ========================================================= */
+const test = {
+  items: [], spans: [], pos: 0, buf: '', started: false, ended: false, startAt: 0, timer: 0, text: '',
+
+  generate() {
+    let text = '';
+    if (settings.src === 'passage') {
+      while (text.length < 700) text += shuffle(window.PASSAGES).join('');
+    } else {
+      const pool = COMMON.slice(0, 500);
+      for (let i = 0; i < 600; i++) text += pick(pool) + (i % 6 === 5 ? '　' : '');
+    }
+    this.text = text;
+    this.reset();
+  },
+  reset() {
+    clearInterval(this.timer);
+    Object.assign(this, { pos: 0, buf: '', started: false, ended: false, startAt: 0 });
+    this.items = [...this.text].map(ch => ({ ch, punct: !DICT.has(ch), typed: null, ok: false }));
+    const box = $('testText');
+    box.innerHTML = '';
+    box.scrollTop = 0;
+    this.spans = this.items.map(it => {
+      const s = document.createElement('span');
+      s.textContent = it.ch;
+      s.className = it.punct ? 'punct' : 'todo';
+      box.appendChild(s);
+      return s;
+    });
+    this.skipPunct(1);
+    $('testResult').hidden = true;
+    $('testResult').innerHTML = '';
+    this.update();
+  },
+  skipPunct(dir) {
+    while (this.pos >= 0 && this.pos < this.items.length && this.items[this.pos].punct) this.pos += dir;
+  },
+  elapsed() { return this.started ? (performance.now() - this.startAt) / 1000 : 0; },
+  stats() {
+    const typed = this.items.filter(it => it.typed !== null);
+    const ok = typed.filter(it => it.ok).length;
+    const sec = Math.max(this.elapsed(), 1);
+    return {
+      typed: typed.length, ok, bad: typed.length - ok,
+      acc: typed.length ? ok / typed.length : 1,
+      speed: ok / (sec / 60), sec,
+    };
+  },
+  start() {
+    this.started = true;
+    this.startAt = performance.now();
+    this.timer = setInterval(() => this.tick(), 200);
+  },
+  tick() {
+    const left = settings.min * 60 - this.elapsed();
+    if (left <= 0) { this.end(); return; }
+    this.updateStats();
+  },
+  updateStats() {
+    const s = this.stats();
+    const left = this.started ? Math.max(0, settings.min * 60 - this.elapsed()) : settings.min * 60;
+    const m = Math.floor(left / 60), sec = Math.floor(left % 60);
+    $('tTime').textContent = `${m}:${String(sec).padStart(2, '0')}`;
+    $('tSpeed').textContent = this.started ? Math.round(s.speed) : 0;
+    $('tAcc').textContent = Math.round(s.acc * 100) + '%';
+    $('tCount').textContent = s.typed;
+  },
+  update() {
+    this.spans.forEach((s, i) => s.classList.toggle('cur', i === this.pos && !this.ended));
+    const cur = this.spans[this.pos];
+    if (cur) {
+      const box = $('testText');
+      const lineH = parseFloat(getComputedStyle(box).lineHeight) || 48;
+      box.scrollTop = Math.max(0, cur.offsetTop - lineH);
+    }
+    $('testBuf').textContent = toRadicals(this.buf);
+    const it = this.items[this.pos];
+    if (settings.testHint && it && !this.ended) {
+      const code = codeFor(it.ch, this.buf);
+      $('testHintText').textContent = `${it.ch}：${toRadicals(code)}`;
+      kb.setNext(code.startsWith(this.buf) ? (code[this.buf.length] || ' ') : null);
+    } else {
+      $('testHintText').textContent = '';
+      kb.setNext(null);
+    }
+    this.updateStats();
+  },
+  key(k) {
+    if (this.ended || this.pos >= this.items.length) return;
+    if (k === 'escape') return;
+    if (k === 'backspace') {
+      if (this.buf) this.buf = this.buf.slice(0, -1);
+      else if (this.started) {
+        let p = this.pos - 1;
+        while (p >= 0 && this.items[p].punct) p--;
+        if (p >= 0) {
+          this.items[p].typed = null;
+          this.spans[p].className = 'todo';
+          this.pos = p;
+        }
+      }
+      this.update();
+      return;
+    }
+    if (k === 'space' || k === 'enter') {
+      if (!this.buf) return;
+      kb.flash(' ');
+      const it = this.items[this.pos];
+      it.typed = this.buf;
+      it.ok = codesOf(it.ch).includes(this.buf);
+      if (!it.recorded) { // 只算第一次送出，倒回去重打不重複計分
+        it.recorded = true;
+        XP.record(it.ok, it.ok ? this.buf.length : 0);
+      }
+      this.spans[this.pos].className = it.ok ? 'ok' : 'bad';
+      this.spans[this.pos].title = it.ok ? '' : `你打：${toRadicals(this.buf)}　正確：${codesOf(it.ch).map(toRadicals).join(' / ')}`;
+      this.buf = '';
+      this.pos++;
+      this.skipPunct(1);
+      if (this.pos >= this.items.length) { this.end(); return; }
+      this.update();
+      return;
+    }
+    // 字母
+    if (!this.started) this.start();
+    if (this.buf.length >= 5) { kb.flash(k, false); return; }
+    this.buf += k;
+    kb.flash(k, true);
+    this.update();
+  },
+  end() {
+    if (this.ended) return;
+    this.ended = true;
+    clearInterval(this.timer);
+    this.update();
+    const s = this.stats();
+    const isBest = s.typed > 0 && XP.testDone({
+      min: settings.min, speed: Math.round(s.speed), acc: +(s.acc * 100).toFixed(1), ok: s.ok, bad: s.bad,
+    });
+    const wrong = new Map();
+    for (const it of this.items) if (it.typed !== null && !it.ok && !wrong.has(it.ch)) wrong.set(it.ch, it.typed);
+    const wrongHtml = [...wrong].map(([ch, typed]) => `
+      <div class="wrong-item"><span class="wc">${ch}</span>
+        <span><span class="yours">${toRadicals(typed)}</span><br><span class="right">${codesOf(ch).map(toRadicals).join(' / ')}</span></span>
+      </div>`).join('');
+    const m = Math.floor(s.sec / 60), sec = Math.round(s.sec % 60);
+    $('testResult').innerHTML = `
+      <h2>測驗結束${isBest ? '　<span class="new-best">🏆 新的最佳紀錄！</span>' : ''}</h2>
+      <div class="result-big">
+        <div><b>${Math.round(s.speed)}</b><small>字 / 分</small></div>
+        <div><b>${(s.acc * 100).toFixed(1)}%</b><small>正確率</small></div>
+        <div><b>${s.ok}</b><small>正確字數</small></div>
+        <div><b>${s.bad}</b><small>錯誤字數</small></div>
+        <div><b>${m}:${String(sec).padStart(2, '0')}</b><small>用時</small></div>
+      </div>
+      ${wrong.size ? `<div><strong>打錯的字</strong>（紅色是你打的，綠色是正確字碼）</div><div class="wrong-list">${wrongHtml}</div>` : '<p>全部正確，太厲害了！</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="resAgain">同一篇再來一次</button>
+        <button class="btn" id="resNew">換一篇</button>
+        ${wrong.size ? '<button class="btn" id="resDrill">把錯字拿去單字練習</button>' : ''}
+      </div>`;
+    $('testResult').hidden = false;
+    $('resAgain').onclick = () => this.reset();
+    $('resNew').onclick = () => this.generate();
+    if (wrong.size) $('resDrill').onclick = () => {
+      settings.custom = [...wrong.keys()].join('');
+      settings.set = 'custom';
+      saveSettings();
+      syncDrillUI();
+      drill.reset();
+      switchTab('drill');
+    };
+    $('testResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+};
+
+/* =========================================================
+ * 字碼查詢
+ * ========================================================= */
+function keycaps(code) {
+  return [...code].map(l => `<span class="keycap">${RADICAL[l]}<small>${l}</small></span>`).join('');
+}
+function simItem(ch, code, ref) {
+  // 同長度時，把跟目標字碼不同的位置標出來
+  const parts = [...code].map((l, i) =>
+    ref && ref.length === code.length && ref[i] !== l ? `<em>${RADICAL[l]}</em>` : RADICAL[l]).join('');
+  return `<button class="sim" data-ch="${ch}" title="${code}"><b>${ch}</b><span>${parts}</span></button>`;
+}
+function similarOf(ch) {
+  const myCodes = codesOf(ch);
+  const seen = new Set([ch]);
+  const take = list => {
+    const out = [];
+    for (const [c, code, ref] of list.sort((a, b) => rank(a[0]) - rank(b[0]))) {
+      if (seen.has(c)) continue;
+      seen.add(c);
+      out.push([c, code, ref]);
+    }
+    return out.slice(0, 18);
+  };
+  // 1. 同碼字（重碼）
+  const same = [];
+  for (const code of myCodes) for (const c of CODE2CH.get(code) || []) same.push([c, code, code]);
+  // 2. 只差一碼（改一碼／多一碼／少一碼）
+  const one = [];
+  const letters = 'abcdefghijklmnopqrstuvwxy';
+  for (const code of myCodes) {
+    const variants = new Set();
+    for (let i = 0; i < code.length; i++) {
+      for (const l of letters) if (l !== code[i]) variants.add(code.slice(0, i) + l + code.slice(i + 1));
+      if (code.length > 1) variants.add(code.slice(0, i) + code.slice(i + 1));
+    }
+    if (code.length < 5) for (let i = 0; i <= code.length; i++) for (const l of letters) variants.add(code.slice(0, i) + l + code.slice(i));
+    for (const v of variants) for (const c of CODE2CH.get(v) || []) one.push([c, v, code]);
+  }
+  // 3. 首碼、尾碼相同（字形結構常常相近）
+  const shape = [];
+  for (const code of myCodes) {
+    if (code.length < 2) continue;
+    for (const [c, codes] of DICT) for (const cc of codes)
+      if (cc.length === code.length && cc[0] === code[0] && cc[cc.length - 1] === code[code.length - 1] && rank(c) < 10000)
+        shape.push([c, cc, code]);
+  }
+  return { same: take(same), one: take(one), shape: take(shape) };
+}
+function renderCard(ch) {
+  const codes = codesOf(ch);
+  const sim = similarOf(ch);
+  const group = (title, list, note) => list.length ? `
+    <div class="sim-group"><h4>${title}${note ? `　<span style="font-weight:400">${note}</span>` : ''}</h4>
+    <div class="sim-list">${list.map(([c, code, ref]) => simItem(c, code, ref)).join('')}</div></div>` : '';
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div class="big-char">${ch}</div>
+        <div>
+          ${codes.map((c, i) => `<div class="code-line">${keycaps(c)}<span class="code-alt">${i ? '另一種打法 · ' : ''}${c.toUpperCase()}</span></div>`).join('')}
+          <div class="code-alt" style="margin:8px 0 0">字根：${codes.map(toRadicals).join(' ／ ')}</div>
+        </div>
+        <div class="card-actions"><button class="btn" data-drill="${ch}">加入自訂練習</button></div>
+      </div>
+      ${group('同碼字', sim.same, '打一樣的碼，要選字')}
+      ${group('只差一碼', sim.one, '橘色是不一樣的字根')}
+      ${group('首尾碼相同', sim.shape, '字形結構相近，容易搞混')}
+    </div>`;
+}
+function doSearch() {
+  const q = $('searchInput').value.trim();
+  const out = $('searchResult');
+  if (!q) { out.innerHTML = ''; return; }
+  if (/^[a-zA-Z]{1,5}$/.test(q)) {
+    const code = q.toLowerCase();
+    const exact = (CODE2CH.get(code) || []).slice().sort((a, b) => rank(a) - rank(b));
+    const more = [];
+    for (const l of 'abcdefghijklmnopqrstuvwxy') for (const c of CODE2CH.get(code + l) || []) more.push([c, code + l]);
+    more.sort((a, b) => rank(a[0]) - rank(b[0]));
+    out.innerHTML = `<div class="card">
+      <div class="code-line">${keycaps(code)}<span class="code-alt">${code.toUpperCase()}</span></div>
+      <div class="sim-group"><h4>這個字碼打出的字</h4><div class="sim-list">${exact.length ? exact.map(c => simItem(c, code)).join('') : '<span class="code-alt">沒有字</span>'}</div></div>
+      ${more.length ? `<div class="sim-group"><h4>再多打一碼</h4><div class="sim-list">${more.slice(0, 30).map(([c, cc]) => simItem(c, cc)).join('')}</div></div>` : ''}
+    </div>`;
+    return;
+  }
+  const chars = [...new Set([...q])].filter(c => /\S/.test(c));
+  const found = chars.filter(c => DICT.has(c)).slice(0, 12);
+  const missing = chars.filter(c => !DICT.has(c));
+  out.innerHTML = found.map(renderCard).join('') +
+    (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '');
+}
+
+/* =========================================================
+ * 介面串接
+ * ========================================================= */
+let activeTab = 'drill';
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  $('keyboard').hidden = name === 'search' || name === 'me';
+  if (name === 'me') XP.renderPanel();
+  if (name === 'search') { kb.setNext(null); $('searchInput').focus(); }
+  else { document.activeElement && document.activeElement.blur(); }
+  if (name === 'drill') {
+    const customChanged = $('customChars').value !== settings.custom;
+    syncDrillUI();
+    if (customChanged && settings.set === 'custom') drill.reset(); else drill.render();
+  }
+  if (name === 'test') test.update();
+}
+function segSelect(rootId, attr, value) {
+  document.querySelectorAll(`#${rootId} button`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(value)));
+}
+function syncDrillUI() {
+  segSelect('drillSet', 'set', settings.set);
+  $('customBox').hidden = settings.set !== 'custom';
+  $('customChars').value = settings.custom;
+}
+
+function onInput(k) {
+  if (activeTab === 'drill' || activeTab === 'test') XP.activity();
+  if (activeTab === 'drill') drill.key(k);
+  else if (activeTab === 'test') test.key(k);
+}
+
+document.addEventListener('keydown', e => {
+  if (activeTab === 'search' || activeTab === 'me') return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' && t.type === 'text' || t.tagName === 'TEXTAREA')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  $('imeWarn').hidden = e.key !== 'Process';
+  let k = null;
+  const m = /^Key([A-Z])$/.exec(e.code);
+  if (m) k = m[1].toLowerCase();
+  else if (e.code === 'Space') k = 'space';
+  else if (e.code === 'Backspace') k = 'backspace';
+  else if (e.code === 'Enter' || e.code === 'NumpadEnter') k = 'enter';
+  else if (e.code === 'Escape') k = 'escape';
+  if (!k) return;
+  if (k === 'z') { e.preventDefault(); kb.flash('z', false); return; } // 重 鍵不用於一般字
+  e.preventDefault();
+  onInput(k);
+});
+
+// 分頁
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+$('xpChip').addEventListener('click', () => switchTab('me'));
+
+// 鍵盤字母開關
+$('optLetters').checked = settings.letters;
+$('keyboard').classList.toggle('show-letters', settings.letters);
+$('optLetters').addEventListener('change', e => {
+  settings.letters = e.target.checked; saveSettings();
+  $('keyboard').classList.toggle('show-letters', settings.letters);
+  e.target.blur();
+});
+
+// 深色模式開關（預設為淺色）
+const applyTheme = () => { document.documentElement.dataset.theme = settings.dark ? 'dark' : 'light'; };
+$('optDark').checked = !!settings.dark;
+applyTheme();
+$('optDark').addEventListener('change', e => {
+  settings.dark = e.target.checked; saveSettings(); applyTheme(); e.target.blur();
+});
+
+// 單字練習設定
+$('drillHint').checked = settings.drillHint;
+$('drillHint').addEventListener('change', e => { settings.drillHint = e.target.checked; saveSettings(); e.target.blur(); drill.render(); });
+document.querySelectorAll('#drillSet button').forEach(b => b.addEventListener('click', () => {
+  settings.set = b.dataset.set; saveSettings(); syncDrillUI(); b.blur(); drill.reset();
+}));
+$('customApply').addEventListener('click', e => {
+  settings.custom = $('customChars').value; saveSettings(); e.target.blur(); drill.reset();
+});
+
+// 文章測驗設定
+$('testHint').checked = settings.testHint;
+$('testHint').addEventListener('change', e => { settings.testHint = e.target.checked; saveSettings(); e.target.blur(); test.update(); });
+segSelect('testTime', 'min', settings.min);
+segSelect('testSource', 'src', settings.src);
+document.querySelectorAll('#testTime button').forEach(b => b.addEventListener('click', () => {
+  settings.min = Number(b.dataset.min); saveSettings(); segSelect('testTime', 'min', settings.min); b.blur(); test.reset();
+}));
+document.querySelectorAll('#testSource button').forEach(b => b.addEventListener('click', () => {
+  settings.src = b.dataset.src; saveSettings(); segSelect('testSource', 'src', settings.src); b.blur(); test.generate();
+}));
+$('testNew').addEventListener('click', e => { e.target.blur(); test.generate(); });
+
+// 查詢：注音輸入法選字時按的 Enter 不算（isComposing）
+$('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); doSearch(); }
+});
+$('searchBtn').addEventListener('click', doSearch);
+$('searchResult').addEventListener('click', e => {
+  const sim = e.target.closest('.sim');
+  if (sim) { $('searchInput').value = sim.dataset.ch; doSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const add = e.target.closest('[data-drill]');
+  if (add) {
+    const ch = add.dataset.drill;
+    if (!settings.custom.includes(ch)) settings.custom += ch;
+    saveSettings();
+    add.textContent = '已加入 ✓';
+    add.disabled = true;
+  }
+});
+
+// 啟動
+kb.build();
+syncDrillUI();
+drill.reset();
+test.generate();
+switchTab('drill');
