@@ -1,0 +1,5 @@
+# 允許所有搜尋引擎收錄整個網站
+User-agent: *
+Allow: /
+
+Sitemap: https://typing-rosy-two.vercel.app/sitemap.xml
