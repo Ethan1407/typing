@@ -220,8 +220,9 @@ const drill = {
     $('dStreak').textContent = this.streak;
   },
   key(k) {
-    if (this.lock) return;
     if (k === 'enter') return;
+    // 剛打對、還在顯示綠色的短暫時間內又按了鍵：直接換下一個字，這個鍵算在下一個字上，不會被吃掉
+    if (this.lock) { clearTimeout(this.nextTimer); this.next(); if (k === 'escape') return; }
     if (k.startsWith('bad:')) k = k.slice(4); // 標點等非字根鍵：一定算錯
     if (k === 'escape') { this.streak = 0; this.next(); return; }
     if (k === 'space') { this.revealed = true; this.streak = 0; this.render(); return; }
@@ -248,7 +249,7 @@ const drill = {
         this.render();
         kb.setNext(null);
         $('drillChar').classList.add('ok');
-        setTimeout(() => this.next(), 220);
+        this.nextTimer = setTimeout(() => this.next(), 220);
         return;
       }
     } else {
