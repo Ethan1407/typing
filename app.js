@@ -45,7 +45,8 @@ const rank = ch => COMMON_RANK.has(ch) ? COMMON_RANK.get(ch)
   : 10000 + (ch.codePointAt(0) >= 0x4e00 ? 0 : 50000) + ch.codePointAt(0) / 1e6;
 
 const codesOf = ch => DICT.get(ch) || [];
-const toRadicals = code => [...code].map(l => RADICAL[l]).join('');
+const toRadicals = code => [...code].map(l => RADICAL[l] || l).join(''); // 按到標點等非字根鍵時直接顯示該符號
+const RADICAL_KEY = Object.fromEntries(Object.entries(RADICAL).map(([l, r]) => [r, l])); // 字根 → 按鍵
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -78,8 +79,10 @@ const kb = {
       for (const l of BLANK_KEYS[ri]) {
         const k = document.createElement('div');
         k.className = 'k blank';
+        k.dataset.bad = l;
         k.innerHTML = `<small>${esc(l)}</small>`;
         r.appendChild(k);
+        this.keys[l] = k;
       }
       root.appendChild(r);
     });
@@ -96,6 +99,7 @@ const kb = {
     root.addEventListener('pointerdown', e => {
       const k = e.target.closest('.k');
       if (k && k.dataset.l) { e.preventDefault(); onInput(k.dataset.l === ' ' ? 'space' : k.dataset.l); }
+      else if (k && k.dataset.bad) { e.preventDefault(); onInput('bad:' + k.dataset.bad); }
     });
   },
   setNext(l) {
@@ -111,6 +115,10 @@ const kb = {
     setTimeout(() => k.classList.remove('press', 'wrong'), ok ? 110 : 260);
   },
 };
+
+// 倉頡用不到、按到要算錯的鍵
+const BAD_KEYS = { Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '|' };
+const DRILL_MSG = '直接按鍵盤輸入字碼 · <kbd>空白鍵</kbd> 看答案 · <kbd>Esc</kbd> 跳過';
 
 /* =========================================================
  * 打字音效（設定裡可開關）
@@ -176,10 +184,16 @@ const drill = {
     $('drillChar').classList.remove('ok');
     this.render();
   },
+  // 這個字可以接受的字碼：字根練習時，每個字根就是一個按鍵（包含 難=X、重=Z）
+  codes(ch = this.cur) {
+    return settings.set === 'radical' && RADICAL_KEY[ch] ? [RADICAL_KEY[ch]] : codesOf(ch);
+  },
   render() {
     $('drillChar').textContent = this.cur;
     $('drillQueue').innerHTML = this.queue.slice(0, 6).map(c => `<span>${c}</span>`).join('');
-    const code = codeFor(this.cur, this.buf);
+    const code = this.codes().find(c => c.startsWith(this.buf)) || this.codes()[0] || '';
+    const special = settings.set === 'radical' && { '難': '「難」（X）是難字鍵：用在一些特別難拆、或要和同碼字區分的字前面', '重': '「重」（Z）是重碼／符號鍵：用來打標點符號和特殊符號' }[this.cur];
+    $('drillMsg').innerHTML = special || DRILL_MSG;
     const showAll = settings.drillHint || this.revealed;
     let html = '';
     for (let i = 0; i < code.length; i++) {
@@ -203,12 +217,13 @@ const drill = {
   key(k) {
     if (this.lock) return;
     if (k === 'enter') return;
+    if (k.startsWith('bad:')) k = k.slice(4); // 標點等非字根鍵：一定算錯
     if (k === 'escape') { this.streak = 0; this.next(); return; }
     if (k === 'space') { this.revealed = true; this.streak = 0; this.render(); return; }
     if (k === 'backspace') { this.buf = this.buf.slice(0, -1); this.render(); return; }
     if (!this.t0) this.t0 = performance.now();
     const nb = this.buf + k;
-    const codes = codesOf(this.cur);
+    const codes = this.codes();
     this.keysAll++;
     if (codes.some(c => c.startsWith(nb))) {
       this.keysOk++;
@@ -221,7 +236,8 @@ const drill = {
         this.streak = this.charErr === 0 && !this.revealed ? this.streak + 1 : 0;
         // 一次就打對才算「正確」；看過答案的不給經驗
         XP.record(this.charErr === 0 && !this.revealed, this.revealed ? 0 : nb.length);
-        XP.charStat(this.cur, this.charErr === 0 && !this.revealed, performance.now() - this.t0);
+        if (!(settings.set === 'radical' && (this.cur === '難' || this.cur === '重'))) // 難、重是按鍵練習，不列入弱字
+          XP.charStat(this.cur, this.charErr === 0 && !this.revealed, performance.now() - this.t0);
         sfx('ok');
         this.lock = true;
         this.render();
@@ -375,11 +391,13 @@ const test = {
       this.update();
       return;
     }
-    // 字母
+    // 字母（標點等非字根鍵也會放進輸入中，送出時一定算錯）
+    const bad = k.startsWith('bad:');
+    if (bad) k = k.slice(4);
     if (!this.started) this.start();
     if (this.buf.length >= 5) { kb.flash(k, false); return; }
     this.buf += k;
-    kb.flash(k, true);
+    kb.flash(k, !bad);
     this.update();
   },
   end() {
@@ -577,8 +595,8 @@ document.addEventListener('keydown', e => {
   else if (e.code === 'Backspace') k = 'backspace';
   else if (e.code === 'Enter' || e.code === 'NumpadEnter') k = 'enter';
   else if (e.code === 'Escape') k = 'escape';
+  else if (BAD_KEYS[e.code]) k = 'bad:' + BAD_KEYS[e.code]; // 倉頡用不到的鍵，按到算錯
   if (!k) return;
-  if (k === 'z') { e.preventDefault(); kb.flash('z', false); return; } // 重 鍵不用於一般字
   e.preventDefault();
   onInput(k);
 });
