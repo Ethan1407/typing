@@ -624,3 +624,4 @@ a.btn.primary { color: #fff; }
 .topbar { gap: 16px; }
 .brand { white-space: nowrap; }
 @media (max-width: 1180px) { .tab { padding: 8px 10px; } .goal-pill small { display: none; } }
+.about[hidden] { display: none; }

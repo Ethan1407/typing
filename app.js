@@ -565,6 +565,7 @@ function switchTab(name) {
     if (customChanged && settings.set === 'custom') drill.reset(); else drill.render();
   }
   $('testHistory').hidden = name !== 'test';
+  document.querySelector('.about').hidden = name !== 'drill'; // 網站介紹只在單字練習頁顯示
   if (name === 'test') { test.update(); XP.renderHistory(); }
 }
 function segSelect(rootId, attr, value) {
