@@ -125,13 +125,13 @@
         <div class="tree-big" id="treeBig"></div>
         <div class="tree-info">
           <div id="treeCycle"></div>
-          <div class="tree-lv">Lv.<b id="treeLv">1</b> <span>/ 20</span></div>
+          <div class="tree-lv">Lv.<b id="treeLv">1</b> <span id="treeStage"></span></div>
           <h2 id="treeName">種子</h2>
           <p id="treeDesc"></p>
           <div class="xp-bar big"><i id="treeBar"></i></div>
           <div class="tree-nums" id="treeNums"></div>
           <div class="me-coins">🪙 <b id="meCoins">0</b> 金幣</div>
-          <p class="tree-rule">獎勵怎麼算：Lv.20 的經驗條填滿後會「轉生」回到 Lv.1 開始下一輪（送 500 金幣），可以無限輪迴。每打對一個字，獲得該字倉頡字碼長度的經驗（例如「我」<code>hqi</code> 是 3 點），以及 1 枚金幣；每次升級再送「等級 × 10」金幣。單字練習按空白鍵看答案的字沒有獎勵。</p>
+          <p class="tree-rule">獎勵怎麼算：等級沒有上限，Lv.20 之後繼續升到 Lv.21、22……；每 20 級換一輪新造型，從第一階段重新長起（例如 Lv.21 是新的三輪車），進入新的一輪額外送 500 金幣。每打對一個字，獲得該字倉頡字碼長度的經驗（例如「我」<code>hqi</code> 是 3 點），以及 1 枚金幣；每次升級再送「等級 × 10」金幣。單字練習按空白鍵看答案的字沒有獎勵。</p>
         </div>
       </div>
 
@@ -159,7 +159,7 @@
         </div>
       </div>
 
-      <h3 class="sec-title">收藏櫃 <small>（每完成一輪 Lv.1～20，就會收藏一個傳說等級的造型）</small></h3>
+      <h3 class="sec-title">收藏櫃 <small>（每升滿 20 級，就會收藏一個傳說等級的造型）</small></h3>
       <div class="trophies" id="trophies"></div>
 
       <h3 class="sec-title">主題商店 <small>（用金幣買新主題，等級會沿用）</small></h3>

@@ -11,7 +11,7 @@
   const NEED = []; // 第 L 級所需的累積經驗
   for (let L = 1; L <= MAX_LV; L++) NEED[L] = L === 1 ? 0 : Math.round(40 * Math.pow(L - 1, 2.2));
   const LEVEL_BONUS = L => L * 10;
-  // 轉生：Lv.20 的經驗條填滿後，回到 Lv.1 開始下一輪（無限輪迴）
+  // 等級沒有上限：每 20 級為一輪，Lv.21 起換上新一輪的造型（從第一階段重新開始）
   const CYCLE = Math.round(40 * Math.pow(MAX_LV, 2.2)); // 一輪所需經驗
   const REBIRTH_BONUS = 500;
   const TIERS = [
@@ -75,7 +75,8 @@
     const local = xp % CYCLE, L = levelOf(xp), cycle = cycleOf(xp);
     const next = L >= MAX_LV ? CYCLE : NEED[L + 1];
     const cur = local - NEED[L], need = next - NEED[L];
-    return { L, cycle, cur, need, pct: cur / need, tier: tierOf(cycle) };
+    // L = 本輪造型階段（1–20，用來畫圖）；abs = 實際等級（20 之後繼續 21、22…）
+    return { L, abs: (cycle - 1) * MAX_LV + L, cycle, cur, need, pct: cur / need, tier: tierOf(cycle) };
   }
   const starText = c => (c <= 1 ? '' : c <= 6 ? '★'.repeat(c - 1) : `★×${c - 1}`);
   const setTier = (el, tier) => {
@@ -95,7 +96,7 @@
   function renderChip() {
     const p = progress(data.xp), th = theme();
     $('xpChipTree').innerHTML = th.draw(p.L, 40, true);
-    $('xpChipLv').textContent = (p.cycle > 1 ? starText(p.cycle) + ' ' : '') + 'Lv.' + p.L;
+    $('xpChipLv').textContent = (p.cycle > 1 ? starText(p.cycle) + ' ' : '') + 'Lv.' + p.abs;
     setTier($('xpChipTree'), p.tier);
     setTier(document.body, p.tier);
     $('xpChipName').textContent = th.levels[p.L][0];
@@ -108,7 +109,8 @@
     const p = progress(data.xp), th = theme();
     $('treeBig').innerHTML = th.draw(p.L, 320);
     setTier($('treeBig'), p.tier);
-    $('treeLv').textContent = p.L;
+    $('treeLv').textContent = p.abs;
+    $('treeStage').textContent = p.cycle > 1 ? `第 ${p.cycle} 輪造型 ${p.L} / 20` : `造型 ${p.L} / 20`;
     $('treeCycle').innerHTML = p.cycle > 1
       ? `<span class="cycle-badge" style="${p.tier.color === 'rainbow' ? '' : `--tier:${p.tier.color}`}" data-rainbow="${p.tier.color === 'rainbow'}">第 ${p.cycle} 輪 · ${p.tier.name}階 ${starText(p.cycle)}</span>`
       : '';
@@ -118,10 +120,10 @@
     $('meCoins').textContent = data.coins.toLocaleString();
     if (p.L >= MAX_LV) {
       const left = p.need - p.cur;
-      $('treeNums').textContent = `${p.cur} / ${p.need} 經驗　·　再 ${left} 點（約 ${Math.ceil(left / 3.4)} 個字）就能轉生，進入第 ${p.cycle + 1} 輪！`;
+      $('treeNums').textContent = `${p.cur} / ${p.need} 經驗　·　再 ${left} 點（約 ${Math.ceil(left / 3.4)} 個字）升到 Lv.${p.abs + 1}，換上第 ${p.cycle + 1} 輪的新造型「${th.levels[1][0]}」！`;
     } else {
       const left = p.need - p.cur;
-      $('treeNums').textContent = `${p.cur} / ${p.need} 經驗　·　還差 ${left} 點（約 ${Math.ceil(left / 3.4)} 個字）升到 Lv.${p.L + 1}「${th.levels[p.L + 1][0]}」`;
+      $('treeNums').textContent = `${p.cur} / ${p.need} 經驗　·　還差 ${left} 點（約 ${Math.ceil(left / 3.4)} 個字）升到 Lv.${p.abs + 1}「${th.levels[p.L + 1][0]}」`;
     }
 
     // 個人紀錄
@@ -155,7 +157,7 @@
       <tbody>${data.tests.map(r => `<tr><td>${r.date}</td><td>${r.min} 分鐘</td><td><b>${r.speed}</b> 字/分</td><td>${r.acc}%</td><td>${r.ok} / ${r.ok + r.bad}</td></tr>`).join('')}</tbody>
     </table>` : '<p class="empty">還沒有測驗紀錄，去「文章測驗」試試看吧！</p>';
 
-    renderShop(p.L);
+    renderShop(p);
 
     // 收藏櫃
     $('trophies').innerHTML = data.trophies.length
@@ -164,7 +166,7 @@
           return `<div class="trophy" style="${tier.color && tier.color !== 'rainbow' ? `--tier:${tier.color}` : ''}">
             ${tt.draw(MAX_LV, 90, true)}<b>第 ${i + 1} 輪</b><small>${tt.levels[MAX_LV][0]}${t.date ? ' · ' + t.date : ''}</small></div>`;
         }).join('')
-      : `<p class="empty">達到 Lv.20 並填滿經驗條就能轉生，把傳說等級的收藏品放進這裡！</p>`;
+      : `<p class="empty">升滿 20 級（Lv.20 → Lv.21）時，會把傳說等級的造型收藏到這裡！</p>`;
 
     // 成長之路（目前主題）
     $('roadTitle').textContent = `成長之路 · ${th.icon} ${th.name}${p.cycle > 1 ? ` · 第 ${p.cycle} 輪` : ''}`;
@@ -172,13 +174,13 @@
       const L = i + 1, locked = L > p.L;
       return `<div class="road-item${locked ? ' locked' : ''}${L === p.L ? ' current' : ''}">
         ${th.draw(L, 84)}
-        <b>Lv.${L}</b><span>${locked ? '？？？' : lv[0]}</span>
-        <small>${NEED[L].toLocaleString()} 經驗</small>
+        <b>Lv.${(p.cycle - 1) * MAX_LV + L}</b><span>${locked ? '？？？' : lv[0]}</span>
+        <small>${((p.cycle - 1) * CYCLE + NEED[L]).toLocaleString()} 經驗</small>
       </div>`;
     }).join('');
   }
 
-  function renderShop(L) {
+  function renderShop({ L, abs }) {
     $('shop').innerHTML = Object.entries(THEMES).map(([id, th]) => {
       const owned = data.owned.includes(id), active = data.theme === id;
       let btn;
@@ -188,7 +190,7 @@
       else btn = `<button class="btn" disabled>🪙 ${th.price.toLocaleString()}（還差 ${(th.price - data.coins).toLocaleString()}）</button>`;
       return `<div class="shop-item${active ? ' active' : ''}">
         <div class="shop-pics">
-          <div class="shop-now">${th.draw(L, 130, true)}<small>你現在 Lv.${L}：${th.levels[L][0]}</small></div>
+          <div class="shop-now">${th.draw(L, 130, true)}<small>你現在 Lv.${abs}：${th.levels[L][0]}</small></div>
           <div class="shop-max">${th.draw(MAX_LV, 70, true)}<small>Lv.20</small></div>
         </div>
         <h4>${th.icon} ${th.name}${owned ? ' <span class="owned">已擁有</span>' : ''}</h4>
@@ -215,20 +217,21 @@
     toast.timer = setTimeout(() => { t.hidden = true; }, 3800);
   }
 
-  function levelUp(L) {
-    const th = theme(), bonus = LEVEL_BONUS(L);
+  function levelUp(L, abs) {
+    const th = theme(), bonus = LEVEL_BONUS(abs);
     data.coins += bonus;
-    toast(`${th.draw(L, 72, true)}<div><small>升級！獎勵 🪙 +${bonus}</small><b>Lv.${L} ${th.levels[L][0]}</b><span>${th.levels[L][1]}</span></div>`);
+    toast(`${th.draw(L, 72, true)}<div><small>升級！獎勵 🪙 +${bonus}</small><b>Lv.${abs} ${th.levels[L][0]}</b><span>${th.levels[L][1]}</span></div>`);
     $('xpChip').classList.remove('bump'); void $('xpChip').offsetWidth; $('xpChip').classList.add('bump');
   }
 
-  function rebirth(cycle) {
+  function newCycle(cycle, abs) {
     const th = theme(), d = new Date();
     data.trophies.push({ theme: data.theme, date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` });
-    data.coins += REBIRTH_BONUS;
+    const bonus = REBIRTH_BONUS + LEVEL_BONUS(abs);
+    data.coins += bonus;
     const tier = tierOf(cycle);
     saveNow();
-    toast(`${th.draw(MAX_LV, 72, true)}<div><small>轉生成功！獎勵 🪙 +${REBIRTH_BONUS}</small><b>進入第 ${cycle} 輪 ${starText(cycle)}</b><span>「${th.levels[MAX_LV][0]}」已放進收藏櫃，${tier.name}階的新旅程開始了！</span></div>`);
+    toast(`${th.draw(1, 72, true)}<div><small>升級！進入第 ${cycle} 輪 ${starText(cycle)}　獎勵 🪙 +${bonus}</small><b>Lv.${abs} 新的${th.levels[1][0]}</b><span>「${th.levels[MAX_LV][0]}」已放進收藏櫃，${tier.name}階的新造型從頭開始！</span></div>`);
     $('xpChip').classList.remove('bump'); void $('xpChip').offsetWidth; $('xpChip').classList.add('bump');
   }
 
@@ -247,8 +250,8 @@
         floatText(`+${xp} 經驗  🪙+1`);
         const before = cycleOf(data.xp - xp);
         const abs = absLevel(data.xp);
-        if (cycleOf(data.xp) > before) { shownLevel = abs; rebirth(cycleOf(data.xp)); }
-        else if (abs > shownLevel) { shownLevel = abs; levelUp(levelOf(data.xp)); }
+        if (cycleOf(data.xp) > before) { shownLevel = abs; newCycle(cycleOf(data.xp), abs); }
+        else if (abs > shownLevel) { shownLevel = abs; levelUp(levelOf(data.xp), abs); }
         renderChip();
       }
       save();
@@ -293,7 +296,7 @@
   });
 
   $('treeReset').addEventListener('click', () => {
-    if (!confirm('確定要清除所有紀錄嗎？經驗值、轉生輪數、收藏品、金幣、已購買的主題、打字數、練習時間都會歸零，而且無法復原。')) return;
+    if (!confirm('確定要清除所有紀錄嗎？經驗值、等級、收藏品、金幣、已購買的主題、打字數、練習時間都會歸零，而且無法復原。')) return;
     data = blank();
     shownLevel = 1;
     setTier(document.body, tierOf(1));
