@@ -497,3 +497,6 @@ body.tier-rainbow::before {
 :root[data-theme="dark"] .hint-cap.done { color: var(--ok); }
 .shop-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .stage-theme { font-size: 12px; color: var(--muted); margin: -2px 0 4px; }
+.shop-item .shop-btns { align-self: stretch; flex-wrap: nowrap; }
+.shop-btns .btn { white-space: nowrap; }
+.shop-lack { font-size: 12px; color: var(--muted); }

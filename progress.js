@@ -246,9 +246,10 @@
       const owned = data.owned.includes(id), active = data.theme === id;
       let btn;
       if (active) btn = '<button class="btn" disabled>使用中</button>';
-      else if (owned) btn = `<button class="btn primary" data-act="use" data-id="${id}">使用這個主題</button>`;
+      else if (owned) btn = `<button class="btn primary" data-act="use" data-id="${id}">使用</button>`;
       else if (data.coins >= th.price) btn = `<button class="btn primary" data-act="buy" data-id="${id}">🪙 ${th.price.toLocaleString()} 購買</button>`;
-      else btn = `<button class="btn" disabled>🪙 ${th.price.toLocaleString()}（還差 ${(th.price - data.coins).toLocaleString()}）</button>`;
+      else btn = `<button class="btn" disabled title="還差 ${(th.price - data.coins).toLocaleString()} 金幣">🪙 ${th.price.toLocaleString()}</button>`;
+      const lack = !owned && data.coins < th.price ? `<small class="shop-lack">還差 ${(th.price - data.coins).toLocaleString()} 金幣</small>` : '';
       return `<div class="shop-item${active ? ' active' : ''}">
         <div class="shop-pics">
           <div class="shop-now">${th.draw(L, 130, true)}<small>你現在 Lv.${abs}：${th.levels[L][0]}</small></div>
@@ -256,7 +257,7 @@
         </div>
         <h4>${th.icon} ${th.name}${owned ? ' <span class="owned">已擁有</span>' : ''}</h4>
         <p>${th.desc}</p>
-        <div class="shop-btns">${btn}<button class="btn" data-act="view" data-id="${id}">👀 檢視造型</button></div>
+        ${lack}<div class="shop-btns">${btn}<button class="btn" data-act="view" data-id="${id}">👀 檢視</button></div>
       </div>`;
     }).join('');
   }
