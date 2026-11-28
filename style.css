@@ -452,3 +452,30 @@ body.tier-rainbow::before {
 .history-table .up { color: var(--ok); }
 .history-table .down { color: var(--bad); }
 @media (max-width: 720px) { .history-sum { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- 成長之路：查看造型 ---------- */
+.road-item.unlocked { cursor: pointer; transition: transform .12s, border-color .12s; }
+.road-item.unlocked:hover, .road-item.unlocked:focus-visible { transform: translateY(-3px); border-color: var(--accent); outline: none; }
+.stage-view {
+  position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45);
+  display: grid; place-items: center; padding: 16px;
+}
+.stage-card {
+  position: relative; width: min(420px, 100%); background: var(--surface); border-radius: 18px;
+  padding: 22px 22px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+  animation: stageIn .25s ease-out;
+}
+.stage-pic { background: var(--surface-2); border-radius: 14px; display: grid; place-items: center; }
+.stage-pic svg { max-width: 100%; height: auto; }
+.stage-lv { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.stage-lv b { color: var(--accent); }
+.stage-card h3 { margin: 6px 0 4px; font-size: 22px; }
+.stage-card p { margin: 0 0 6px; color: var(--muted); }
+.stage-card small { color: var(--muted); font-size: 12px; }
+.stage-nav { display: flex; justify-content: space-between; margin-top: 14px; }
+.stage-close {
+  position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%;
+  border: 0; background: var(--surface-2); font-size: 14px;
+}
+.stage-close:hover { background: var(--accent-soft); color: var(--accent); }
+@keyframes stageIn { from { opacity: 0; transform: scale(.94); } }

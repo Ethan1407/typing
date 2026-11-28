@@ -1,7 +1,7 @@
 'use strict';
 /* =========================================================
  * 進度系統：經驗值、等級、金幣、主題商店、個人紀錄
- * - 每打對一個字：經驗 + 字碼長度（例如 我 hqi = 3 點）、金幣 + 1
+ * - 每打對一個字：經驗 + 字碼長度（例如 我 hqi = 3 點）；每累積 5 點經驗得 1 枚金幣
  * - 升級獎勵：每次升級 + 100 金幣；進入新的一輪再 + 500
  * - 全部存在使用者自己的瀏覽器（localStorage），不會上傳
  * ========================================================= */
@@ -14,6 +14,7 @@
   const NEED = [];
   for (let L = 1; L <= MAX_LV; L++) NEED[L] = needFor(L);
   const LEVEL_BONUS = () => 100; // 每次升級送 100 金幣
+  const XP_PER_COIN = 5;          // 每 5 點經驗得 1 枚金幣
   // 等級沒有上限：每 20 級為一輪，Lv.21 起換上新一輪的造型（從第一階段重新開始）
   const CYCLE = needFor(MAX_LV + 1); // 一輪所需經驗（Lv.20 的經驗條也要填滿）
   const REBIRTH_BONUS = 500;
@@ -174,14 +175,68 @@
     // 成長之路（目前主題）
     $('roadTitle').textContent = `成長之路 · ${th.icon} ${th.name}${p.cycle > 1 ? ` · 第 ${p.cycle} 輪` : ''}`;
     $('treeRoad').innerHTML = th.levels.slice(1).map((lv, i) => {
-      const L = i + 1, locked = L > p.L;
-      return `<div class="road-item${locked ? ' locked' : ''}${L === p.L ? ' current' : ''}">
+      const L = i + 1, info = stageInfo(L, p);
+      return `<div class="road-item${info.locked ? ' locked' : ' unlocked'}${L === p.L ? ' current' : ''}"${info.locked ? '' : ` data-stage="${L}" role="button" tabindex="0" title="點一下看大圖"`}>
         ${th.draw(L, 84)}
-        <b>Lv.${(p.cycle - 1) * MAX_LV + L}</b><span>${locked ? '？？？' : lv[0]}</span>
-        <small>${((p.cycle - 1) * CYCLE + NEED[L]).toLocaleString()} 經驗</small>
+        <b>Lv.${info.abs}</b><span>${info.locked ? '？？？' : lv[0]}</span>
+        <small>${info.xp.toLocaleString()} 經驗</small>
       </div>`;
     }).join('');
   }
+
+  // 造型階段 L 的狀態：第 2 輪以後，20 個造型都已經在前一輪解鎖過
+  function stageInfo(L, p) {
+    const thisRound = L <= p.L;
+    const locked = !thisRound && p.cycle === 1;
+    const round = thisRound ? p.cycle : p.cycle - 1; // 顯示最近一次解鎖這個造型的那一輪
+    const show = locked ? p.cycle : round;
+    return { locked, round, abs: (show - 1) * MAX_LV + L, xp: (show - 1) * CYCLE + NEED[L] };
+  }
+
+  /* ---------- 成長之路：點已解鎖的造型看大圖 ---------- */
+  let viewStage = 0;
+  function unlockedStages() {
+    const p = progress(data.xp);
+    return Array.from({ length: MAX_LV }, (_, i) => i + 1).filter(L => !stageInfo(L, p).locked);
+  }
+  function openStage(L) {
+    const p = progress(data.xp), th = theme(), info = stageInfo(L, p);
+    if (info.locked) return;
+    viewStage = L;
+    const list = unlockedStages(), idx = list.indexOf(L);
+    $('stageBody').innerHTML = `
+      <div class="stage-pic">${th.draw(L, 300)}</div>
+      <div class="stage-lv">Lv.${info.abs}　·　造型 ${L} / 20${p.cycle > 1 ? `　·　第 ${info.round} 輪解鎖` : ''}${L === p.L ? '　·　<b>目前等級</b>' : ''}</div>
+      <h3>${th.icon} ${th.levels[L][0]}</h3>
+      <p>${th.levels[L][1]}</p>
+      <small>需要累積 ${info.xp.toLocaleString()} 經驗</small>`;
+    $('stagePrev').disabled = idx <= 0;
+    $('stageNext').disabled = idx >= list.length - 1;
+    $('stageView').hidden = false;
+  }
+  function stepStage(d) {
+    const list = unlockedStages(), idx = list.indexOf(viewStage) + d;
+    if (idx >= 0 && idx < list.length) openStage(list[idx]);
+  }
+  const closeStage = () => { $('stageView').hidden = true; };
+  $('treeRoad').addEventListener('click', e => {
+    const it = e.target.closest('[data-stage]');
+    if (it) openStage(+it.dataset.stage);
+  });
+  $('treeRoad').addEventListener('keydown', e => {
+    const it = e.target.closest('[data-stage]');
+    if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStage(+it.dataset.stage); }
+  });
+  $('stagePrev').addEventListener('click', () => stepStage(-1));
+  $('stageNext').addEventListener('click', () => stepStage(1));
+  $('stageClose').addEventListener('click', closeStage);
+  $('stageView').addEventListener('click', e => { if (e.target.id === 'stageView') closeStage(); });
+  document.addEventListener('keydown', e => {
+    if ($('stageView').hidden) return;
+    if (e.key === 'Escape') closeStage();
+    else if (e.key === 'ArrowLeft') stepStage(-1);
+    else if (e.key === 'ArrowRight') stepStage(1);
+  });
 
   function renderShop({ L, abs }) {
     $('shop').innerHTML = Object.entries(THEMES).sort((a, b) => a[1].price - b[1].price).map(([id, th]) => {
@@ -248,9 +303,10 @@
       data.total++; d.total++;
       if (ok) { data.chars++; d.chars++; }
       if (xp) {
+        const coinGain = Math.floor((data.xp + xp) / XP_PER_COIN) - Math.floor(data.xp / XP_PER_COIN); // 餘數會累積到下一個字
         data.xp += xp;
-        data.coins += 1;
-        floatText(`+${xp} 經驗  🪙+1`);
+        data.coins += coinGain;
+        floatText(`+${xp} 經驗${coinGain ? `  🪙+${coinGain}` : ''}`);
         const before = cycleOf(data.xp - xp);
         const abs = absLevel(data.xp);
         if (cycleOf(data.xp) > before) { shownLevel = abs; newCycle(cycleOf(data.xp), abs); }

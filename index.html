@@ -26,7 +26,7 @@
         <span><b id="xpChipLv">Lv.1</b> <span id="xpChipName">種子</span></span>
         <span class="xp-bar"><i id="xpChipBar"></i></span>
       </span>
-      <span class="coin-pill" title="金幣：每打對一個字 +1">🪙 <b id="xpChipCoins">0</b></span>
+      <span class="coin-pill" title="金幣：每累積 5 點經驗得 1 枚">🪙 <b id="xpChipCoins">0</b></span>
     </button>
     <label class="switch" title="在鍵盤上同時顯示英文字母">
       <input type="checkbox" id="optLetters"> 顯示英文鍵
@@ -131,7 +131,7 @@
           <div class="xp-bar big"><i id="treeBar"></i></div>
           <div class="tree-nums" id="treeNums"></div>
           <div class="me-coins">🪙 <b id="meCoins">0</b> 金幣</div>
-          <p class="tree-rule">獎勵怎麼算：等級沒有上限，Lv.20 之後繼續升到 Lv.21、22……；每 20 級換一輪新造型，從第一階段重新長起（例如 Lv.21 是新的三輪車），進入新的一輪額外送 500 金幣。每打對一個字，獲得該字倉頡字碼長度的經驗（例如「我」<code>hqi</code> 是 3 點），以及 1 枚金幣；每次升級送 100 金幣。單字練習按空白鍵看答案的字沒有獎勵。</p>
+          <p class="tree-rule">獎勵怎麼算：等級沒有上限，Lv.20 之後繼續升到 Lv.21、22……；每 20 級換一輪新造型，從第一階段重新長起（例如 Lv.21 是新的三輪車），進入新的一輪額外送 500 金幣。每打對一個字，獲得該字倉頡字碼長度的經驗（例如「我」<code>hqi</code> 是 3 點），每累積 5 點經驗得 1 枚金幣；每次升級送 100 金幣。單字練習按空白鍵看答案的字沒有獎勵。</p>
         </div>
       </div>
 
@@ -165,7 +165,7 @@
       <h3 class="sec-title">主題商店 <small>（用金幣買新主題，等級會沿用）</small></h3>
       <div class="shop" id="shop"></div>
 
-      <h3 class="sec-title" id="roadTitle">成長之路</h3>
+      <h3 class="sec-title"><span id="roadTitle">成長之路</span> <small>（點已解鎖的造型可以看大圖）</small></h3>
       <div class="road" id="treeRoad"></div>
       <div class="me-foot"><button class="btn" id="treeReset">清除所有紀錄</button></div>
     </section>
@@ -182,6 +182,18 @@
   <script src="data/cangjie-dict.js"></script>
   <script src="data/texts.js"></script>
   <div class="lv-toast" id="lvToast" hidden></div>
+
+  <!-- 成長之路：查看已解鎖的造型 -->
+  <div class="stage-view" id="stageView" hidden>
+    <div class="stage-card" role="dialog" aria-label="查看造型">
+      <button class="stage-close" id="stageClose" aria-label="關閉">✕</button>
+      <div id="stageBody"></div>
+      <div class="stage-nav">
+        <button class="btn" id="stagePrev">← 上一個</button>
+        <button class="btn" id="stageNext">下一個 →</button>
+      </div>
+    </div>
+  </div>
 
   <script src="themes.js"></script>
   <script src="themes2.js"></script>
