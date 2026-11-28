@@ -24,10 +24,18 @@
 | `data/cangjie3-dict.js` | 倉頡三代碼表（由 `tools/build-dict.js --cj3` 產生） |
 | `data/texts.js` | 練習文章與常用字表 |
 
-## 碼表來源
+## 授權與資料來源
 
-- 倉頡五代：[Rime cangjie5](https://github.com/rime/rime-cangjie)（GPL）
-- 倉頡三代：[Cangjie3-Plus 倉頡三代補完計畫](https://github.com/Arthurmcarthur/Cangjie3-Plus)（MIT），使用 `cj3-30000.txt`
+- 本專案自己撰寫的程式碼與圖案：[MIT 授權](LICENSE)
+- 倉頡五代碼表：[Rime cangjie5](https://github.com/rime/rime-cangjie)（LGPL-3.0）
+- 倉頡三代碼表：[Cangjie3-Plus 倉頡三代補完計畫](https://github.com/Arthurmcarthur/Cangjie3-Plus)（MIT），使用 `cj3-30000.txt`
+- 網站圖示的「倉」字字形：[Noto Serif TC](https://github.com/notofonts/noto-cjk)（SIL OFL 1.1）
+
+詳細說明與授權全文請見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 與 [licenses/](licenses/)。
+
+## 隱私
+
+練習紀錄只存在使用者自己的瀏覽器（localStorage），不會上傳。網站使用 Vercel Web Analytics 收集匿名瀏覽統計，不使用 cookie、不追蹤個人。
 
 ## 資料保存（更新網站時請務必遵守）
 

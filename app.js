@@ -639,8 +639,8 @@ $('optSound').addEventListener('change', e => { settings.sound = e.target.checke
 // 倉頡版本切換
 const showCjVersion = () => {
   $('footNote').textContent = settings.cj === '3'
-    ? '目前碼表：倉頡三代（Cangjie3-Plus 倉頡三代補完計畫，MIT）。可在右上角「設定」切換成五代。'
-    : '目前碼表：倉頡五代（Rime cangjie5，GPL）。可在右上角「設定」切換成三代。';
+    ? '目前碼表：倉頡三代（Cangjie3-Plus 倉頡三代補完計畫，MIT 授權）。可在右上角「設定」切換成五代。'
+    : '目前碼表：倉頡五代（Rime cangjie5，LGPL-3.0 授權）。可在右上角「設定」切換成三代。';
   $('cjBadge').textContent = settings.cj === '3' ? '三代' : '五代';
 };
 $('optCj').value = settings.cj;

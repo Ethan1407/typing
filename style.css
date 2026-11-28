@@ -553,3 +553,7 @@ body.tier-rainbow::before {
 #weakDrill { color: #fff; }
 .me-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .me-foot-note { font-size: 12px; color: var(--muted); margin-right: auto; }
+.foot p { margin: 4px auto; max-width: 760px; }
+.foot-privacy { line-height: 1.6; }
+.foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.foot a:hover { color: var(--accent); }

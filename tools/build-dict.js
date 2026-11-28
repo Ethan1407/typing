@@ -1,5 +1,5 @@
 // 產生網頁用的倉頡碼表
-//   五代：node tools/build-dict.js <cangjie5.base.dict.yaml>      → data/cangjie-dict.js   （Rime cangjie5，GPL）
+//   五代：node tools/build-dict.js <cangjie5.base.dict.yaml>      → data/cangjie-dict.js   （Rime cangjie5，LGPL-3.0）
 //   三代：node tools/build-dict.js --cj3 <cj3-30000.txt>          → data/cangjie3-dict.js  （Cangjie3-Plus，MIT）
 const fs = require('fs');
 const path = require('path');
@@ -42,7 +42,7 @@ for (const line of lines) {
 
 const out = [...map].map(([c, codes]) => c + codes.join(',')).join('\n');
 const name = cj3 ? 'CJ3_RAW' : 'CJ_RAW';
-const note = cj3 ? '倉頡三代碼表，資料來源：Cangjie3-Plus 倉頡三代補完計畫 (MIT)' : '倉頡五代碼表，資料來源：Rime cangjie5 (GPL)';
+const note = cj3 ? '倉頡三代碼表，資料來源：Cangjie3-Plus 倉頡三代補完計畫 (https://github.com/Arthurmcarthur/Cangjie3-Plus)，授權 MIT（見 licenses/Cangjie3-Plus-MIT.txt）' : '倉頡五代碼表，資料來源：Rime cangjie5 (https://github.com/rime/rime-cangjie)，授權 LGPL-3.0（見 licenses/LGPL-3.0.txt）';
 const js = `// ${note}，由 tools/build-dict.js 產生\nwindow.${name} = ${JSON.stringify(out)};\n`;
 const file = path.join(__dirname, '..', 'data', cj3 ? 'cangjie3-dict.js' : 'cangjie-dict.js');
 fs.writeFileSync(file, js);
