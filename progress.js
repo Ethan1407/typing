@@ -199,15 +199,18 @@
     const p = progress(data.xp);
     return Array.from({ length: MAX_LV }, (_, i) => i + 1).filter(L => !stageInfo(L, p).locked);
   }
-  function openStage(L) {
-    const p = progress(data.xp), th = theme(), info = stageInfo(L, p);
+  let viewTheme = '';
+  // 查看某個主題的造型（任何主題都能看，但只能看到目前最高等級）
+  function openStage(L, themeId = viewTheme || data.theme) {
+    const p = progress(data.xp), th = THEMES[themeId], info = stageInfo(L, p);
     if (info.locked) return;
     viewStage = L;
+    viewTheme = themeId;
     const list = unlockedStages(), idx = list.indexOf(L);
     $('stageBody').innerHTML = `
       <div class="stage-pic">${th.draw(L, 300)}</div>
       <div class="stage-lv">Lv.${info.abs}　·　造型 ${L} / 20${p.cycle > 1 ? `　·　第 ${info.round} 輪解鎖` : ''}${L === p.L ? '　·　<b>目前等級</b>' : ''}</div>
-      <h3>${th.icon} ${th.levels[L][0]}</h3>
+      <h3>${th.icon} ${th.levels[L][0]}</h3>${themeId !== data.theme ? `<div class="stage-theme">「${th.name}」主題${data.owned.includes(themeId) ? '' : '（尚未購買）'}</div>` : ''}
       <p>${th.levels[L][1]}</p>
       <small>需要累積 ${info.xp.toLocaleString()} 經驗</small>`;
     $('stagePrev').disabled = idx <= 0;
@@ -218,14 +221,14 @@
     const list = unlockedStages(), idx = list.indexOf(viewStage) + d;
     if (idx >= 0 && idx < list.length) openStage(list[idx]);
   }
-  const closeStage = () => { $('stageView').hidden = true; };
+  const closeStage = () => { $('stageView').hidden = true; viewTheme = ''; };
   $('treeRoad').addEventListener('click', e => {
     const it = e.target.closest('[data-stage]');
-    if (it) openStage(+it.dataset.stage);
+    if (it) openStage(+it.dataset.stage, data.theme);
   });
   $('treeRoad').addEventListener('keydown', e => {
     const it = e.target.closest('[data-stage]');
-    if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStage(+it.dataset.stage); }
+    if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStage(+it.dataset.stage, data.theme); }
   });
   $('stagePrev').addEventListener('click', () => stepStage(-1));
   $('stageNext').addEventListener('click', () => stepStage(1));
@@ -253,7 +256,7 @@
         </div>
         <h4>${th.icon} ${th.name}${owned ? ' <span class="owned">已擁有</span>' : ''}</h4>
         <p>${th.desc}</p>
-        ${btn}
+        <div class="shop-btns">${btn}<button class="btn" data-act="view" data-id="${id}">👀 檢視造型</button></div>
       </div>`;
     }).join('');
   }
@@ -389,7 +392,7 @@
     // 完整表格（新到舊）
     const rows = list.map((t, i) => {
       const prev = list[i - 1], d = prev ? t.speed - prev.speed : null;
-      return `<tr><td>第 ${i + 1} 次</td><td>${t.date}</td><td>${t.min} 分鐘</td><td><b>${t.speed}</b> 字/分</td>
+      return `<tr><td>第 ${i + 1} 次</td><td>${t.date}</td><td>${t.min} 分鐘</td><td><b>${t.speed}</b> 字/分${t.hint ? ' <span class="hint-tag">有提示</span>' : ''}</td>
         <td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d === null ? '—' : sign(d)}</td><td>${t.acc}%</td><td>${t.ok} / ${t.ok + t.bad}</td></tr>`;
     }).reverse().join('');
     const table = `<div class="history-table"><table><thead><tr><th>次數</th><th>時間</th><th>限時</th><th>速度</th><th>比上次</th><th>正確率</th><th>正確/總字數</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -405,7 +408,7 @@
       pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[k][0] - mx)) k = i; });
       const t = list[k];
       cross.setAttribute('x1', pts[k][0]); cross.setAttribute('x2', pts[k][0]); cross.setAttribute('visibility', 'visible');
-      tip.innerHTML = `第 ${k + 1} 次 · ${t.date}<br><b>${t.speed} 字/分</b>　正確率 ${t.acc}%　${t.min} 分鐘`;
+      tip.innerHTML = `第 ${k + 1} 次 · ${t.date}${t.hint ? '（有提示）' : ''}<br><b>${t.speed} 字/分</b>　正確率 ${t.acc}%　${t.min} 分鐘`;
       tip.style.left = pts[k][0] + 'px';
       tip.style.top = pts[k][1] + 'px';
       tip.hidden = false;
@@ -427,6 +430,7 @@
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const id = b.dataset.id, th = THEMES[id];
+    if (b.dataset.act === 'view') { openStage(progress(data.xp).L, id); return; }
     if (b.dataset.act === 'buy') {
       if (data.coins < th.price || data.owned.includes(id)) return;
       if (!confirm(`要花 ${th.price} 金幣購買「${th.name}」主題嗎？`)) return;

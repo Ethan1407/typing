@@ -225,7 +225,7 @@ const test = {
   },
   reset() {
     clearInterval(this.timer);
-    Object.assign(this, { pos: 0, buf: '', started: false, ended: false, startAt: 0 });
+    Object.assign(this, { pos: 0, buf: '', started: false, ended: false, startAt: 0, usedHint: false });
     this.items = [...this.text].map(ch => ({ ch, punct: !DICT.has(ch), typed: null, ok: false }));
     const box = $('testText');
     box.innerHTML = '';
@@ -286,8 +286,13 @@ const test = {
     $('testBuf').textContent = toRadicals(this.buf);
     const it = this.items[this.pos];
     if (settings.testHint && it && !this.ended) {
+      // 顯示目前這個字的字碼（字根鍵帽），已經打對的部分變綠色
       const code = codeFor(it.ch, this.buf);
-      $('testHintText').textContent = `${it.ch}：${toRadicals(code)}`;
+      const okLen = code.startsWith(this.buf) ? this.buf.length : 0;
+      const caps = [...code].map((l, i) =>
+        `<span class="hint-cap${i < okLen ? ' done' : i === okLen ? ' next' : ''}">${RADICAL[l]}<small>${l}</small></span>`).join('');
+      const alt = codesOf(it.ch).length > 1 ? `<span class="hint-alt">另有：${codesOf(it.ch).filter(c => c !== code).map(toRadicals).join('、')}</span>` : '';
+      $('testHintText').innerHTML = `<span class="hint-char">${it.ch}</span>${caps}${alt}`;
       kb.setNext(code.startsWith(this.buf) ? (code[this.buf.length] || ' ') : null);
     } else {
       $('testHintText').textContent = '';
@@ -318,6 +323,7 @@ const test = {
       const it = this.items[this.pos];
       it.typed = this.buf;
       it.ok = codesOf(it.ch).includes(this.buf);
+      if (settings.testHint) this.usedHint = true;
       if (!it.recorded) { // 只算第一次送出，倒回去重打不重複計分
         it.recorded = true;
         XP.record(it.ok, it.ok ? this.buf.length : 0);
@@ -346,6 +352,7 @@ const test = {
     const s = this.stats();
     const isBest = s.typed > 0 && XP.testDone({
       min: settings.min, speed: Math.round(s.speed), acc: +(s.acc * 100).toFixed(1), ok: s.ok, bad: s.bad,
+      hint: this.usedHint, // 這次測驗有沒有開「顯示字碼」
     });
     const wrong = new Map();
     for (const it of this.items) if (it.typed !== null && !it.ok && !wrong.has(it.ch)) wrong.set(it.ch, it.typed);
