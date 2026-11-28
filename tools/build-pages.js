@@ -104,8 +104,17 @@ const topbar = `<header class="topbar">
   </header>`;
 
 const foot = `<footer class="foot">
-    <p>倉頡五代碼表：Rime cangjie5（LGPL-3.0）；倉頡三代碼表：Cangjie3-Plus（MIT）。</p>
-    <p class="foot-links"><a href="https://github.com/Ethan1407/typing" target="_blank" rel="noopener">原始碼</a> · <a href="https://github.com/Ethan1407/typing/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">碼表與字型授權</a></p>
+    <div class="foot-inner">
+      <p class="foot-cj"><span class="foot-tag">碼表</span><span>倉頡五代：Rime cangjie5（LGPL-3.0）；倉頡三代：Cangjie3-Plus（MIT）。</span></p>
+      <div class="foot-bottom">
+        <span class="foot-copy">© 2026 Ethan1407</span>
+        <nav class="foot-links">
+          <a href="https://github.com/Ethan1407/typing" target="_blank" rel="noopener">原始碼（MIT 授權）</a>
+          <a href="https://github.com/Ethan1407/typing/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">碼表與字型授權</a>
+          <a href="/">開始練習</a>
+        </nav>
+      </div>
+    </div>
   </footer>`;
 
 function charPage(ch, i) {

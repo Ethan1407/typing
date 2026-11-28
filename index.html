@@ -233,33 +233,50 @@
 
   <!-- 網站介紹（給第一次來的人和搜尋引擎看） -->
   <section class="about">
-    <h2>關於倉頡打字練習</h2>
-    <p>這是一個免費的線上倉頡輸入法練習網站，不用安裝、不用註冊，打開就能練。畫面上的螢幕鍵盤只顯示倉頡字根，就算你的實體鍵盤上沒有印倉頡符號，也知道每個字根在哪個鍵。</p>
-    <div class="about-grid">
-      <div><h3>單字練習</h3><p>從 24 個字根開始，再練常用 300 字、850 字、難拆字，系統也會依照你的紀錄挑出最常打錯的「弱字」。</p></div>
-      <div><h3>文章測驗</h3><p>1、3、5 分鐘限時打字，計算每分鐘字數和正確率，並保留每一次成績，看得到自己的進步曲線。</p></div>
-      <div><h3>字碼查詢</h3><p>用注音打出想查的字，就能看到倉頡碼、拆字字根，以及字碼相近、容易混淆的字。也可以瀏覽<a href="/zi">常用字倉頡碼表</a>。</p></div>
-      <div><h3>持續進步</h3><p>打對字會獲得經驗值和金幣，等級提升時樹木、車子、城市等主題會跟著成長，還有每日目標幫你養成習慣。</p></div>
+    <div class="about-head">
+      <h2>關於倉頡打字練習</h2>
+      <p>免費的線上倉頡輸入法練習網站，不用安裝、不用註冊，打開就能練。螢幕鍵盤只顯示倉頡字根，就算實體鍵盤沒有印倉頡符號，也知道每個字根在哪個鍵。</p>
     </div>
-    <h3>什麼是倉頡輸入法？</h3>
-    <p>倉頡輸入法是朱邦復先生在 1976 年發明的中文輸入法，依照字形把每個字拆成最多五個「字根」，例如「倉」拆成人、戈、日、口，打 OIAR。因為不需要知道讀音，只要看得懂字形就能打字，熟練之後速度很快，在台灣和香港都有許多使用者。</p>
-    <h3>倉頡三代和五代有什麼不同？</h3>
-    <p>兩個版本的字根和拆字規則大致相同，只有少數字的取碼不一樣。Windows 內建的倉頡多半接近三代，很多第三方輸入法使用五代。本網站兩種都支援，可以在右上角「設定」切換。</p>
-    <h3>怎麼開始？</h3>
-    <ol>
-      <li>把電腦切換成英文輸入（練習時網站會自己讀取按鍵）。</li>
-      <li>到「單字練習」選「字根」，先記熟 24 個字根的位置。</li>
-      <li>接著練常用字，再用「文章測驗」挑戰速度。</li>
+
+    <div class="about-grid">
+      <div class="about-card"><span class="about-ico" aria-hidden="true">⌨️</span><h3>單字練習</h3><p>從 24 個字根開始，再練常用 300 字、850 字、難拆字，系統也會挑出你最常打錯的「弱字」。</p></div>
+      <div class="about-card"><span class="about-ico" aria-hidden="true">⏱️</span><h3>文章測驗</h3><p>1、3、5 分鐘限時打字，計算每分鐘字數和正確率，每次成績都會保留，看得到進步曲線。</p></div>
+      <div class="about-card"><span class="about-ico" aria-hidden="true">🔍</span><h3>字碼查詢</h3><p>用注音打出想查的字，就能看到倉頡碼、拆字字根和容易混淆的字，也可以瀏覽<a href="/zi">常用字倉頡碼表</a>。</p></div>
+      <div class="about-card"><span class="about-ico" aria-hidden="true">🌱</span><h3>持續進步</h3><p>打對字獲得經驗值和金幣，升級時樹木、車子、城市等主題會跟著成長，每日目標幫你養成習慣。</p></div>
+    </div>
+
+    <div class="about-faq">
+      <div>
+        <h3>什麼是倉頡輸入法？</h3>
+        <p>朱邦復先生在 1976 年發明的中文輸入法，依照字形把每個字拆成最多五個「字根」，例如「倉」拆成人、戈、日、口，打 <kbd>OIAR</kbd>。不需要知道讀音，熟練之後速度很快，在台灣和香港都有許多使用者。</p>
+      </div>
+      <div>
+        <h3>三代和五代有什麼不同？</h3>
+        <p>兩個版本的字根和拆字規則大致相同，只有少數字的取碼不一樣。Windows 內建的倉頡多半接近三代，很多第三方輸入法使用五代。本網站兩種都支援，可以在右上角「設定」切換。</p>
+      </div>
+    </div>
+
+    <h3 class="about-steps-title">怎麼開始？</h3>
+    <ol class="about-steps">
+      <li><b>切換成英文輸入</b><span>練習時網站會自己讀取按鍵，不用開輸入法。</span></li>
+      <li><b>先記熟字根</b><span>到「單字練習」選「字根」，熟悉 24 個字根的位置。</span></li>
+      <li><b>練字、挑戰速度</b><span>接著練常用字，再用「文章測驗」測試自己的速度。</span></li>
     </ol>
   </section>
 
   <footer class="foot">
-    <p id="footNote"></p>
-    <p class="foot-privacy">🔒 隱私說明：你的練習紀錄、經驗值和設定只存在你自己的瀏覽器裡，不會上傳到任何伺服器。網站只使用 Vercel Web Analytics 收集匿名的瀏覽統計（例如瀏覽次數、國家、裝置類型），不使用 cookie，也不會追蹤或辨識個人。</p>
-    <p class="foot-links">
-      <a href="https://github.com/Ethan1407/typing" target="_blank" rel="noopener">原始碼（MIT 授權）</a> ·
-      <a href="https://github.com/Ethan1407/typing/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">碼表與字型授權</a>
-    </p>
+    <div class="foot-inner">
+      <p class="foot-cj"><span class="foot-tag">碼表</span><span id="footNote"></span></p>
+      <p class="foot-privacy"><span class="foot-tag">隱私</span><span>練習紀錄、經驗值和設定只存在你自己的瀏覽器，不會上傳到任何伺服器。網站只用 Vercel Web Analytics 收集匿名瀏覽統計（瀏覽次數、國家、裝置類型），不使用 cookie，也不會追蹤或辨識個人。</span></p>
+      <div class="foot-bottom">
+        <span class="foot-copy">© 2026 Ethan1407</span>
+        <nav class="foot-links">
+          <a href="https://github.com/Ethan1407/typing" target="_blank" rel="noopener">原始碼（MIT 授權）</a>
+          <a href="https://github.com/Ethan1407/typing/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">碼表與字型授權</a>
+          <a href="/zi">常用字倉頡碼表</a>
+        </nav>
+      </div>
+    </div>
   </footer>
 
   <script src="data/cangjie-dict.js"></script>
