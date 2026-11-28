@@ -38,19 +38,72 @@
     goal: 100,     // 每日目標（打對的字數）
     charStats: {}, // 每個字的紀錄 { 字: [練習次數, 錯誤次數, 累計毫秒] }
   });
-  let data = blank();
-  try { Object.assign(data, JSON.parse(localStorage.getItem('cj-xp')) || {}); } catch { /* 忽略 */ }
-  if (!data.owned.includes('tree')) data.owned.unshift('tree');
-  if (!THEMES[data.theme]) data.theme = 'tree';
-  while (data.trophies.length < Math.floor(data.xp / CYCLE)) data.trophies.push({ theme: data.theme, date: '' });
-
-  let saveTimer = 0;
-  const saveNow = () => { try { localStorage.setItem('cj-xp', JSON.stringify(data)); } catch { /* 忽略 */ } };
-  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); };
-  window.addEventListener('beforeunload', saveNow);
-
+  /* ---------- 存檔：網站更新時，絕對不能讓使用者的資料不見 ----------
+   * 之後修改這個網站時請遵守：
+   * 1. 不要改名或刪除 localStorage 的 key（cj-xp、cj-settings、cj-xp-backup）。
+   * 2. 欄位只能「新增」，不要刪除或改變意義。新欄位寫進 blank()，舊存檔會自動補上預設值。
+   * 3. 一定要改資料格式時：SCHEMA + 1，並在 MIGRATIONS 寫好從舊格式升級的步驟。
+   * 4. 只存原始事實（經驗、金幣、紀錄），等級、輪數等都由公式算出來，改公式不影響存檔。
+   * 5. 讀不懂的存檔絕不覆蓋：原文另存為 cj-xp-broken-時間，並改用每日自動備份。
+   */
+  const KEY = 'cj-xp', BACKUP_KEY = 'cj-xp-backup', SCHEMA = 2;
+  const MIGRATIONS = {
+    // 1 → 2：開始記錄 schema 版本（內容不需轉換）。之後要改格式，就在下面加 3: d => { ... }
+    2: d => d,
+  };
   const pad = n => String(n).padStart(2, '0');
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  };
+  function parseSave(raw) {
+    if (!raw) return null;
+    try { const o = JSON.parse(raw); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch { return null; }
+  }
+  // 把存檔整理成目前程式需要的樣子：補上新欄位、修正型別錯誤的欄位（只修那一欄），並執行格式升級
+  function normalize(saved) {
+    const def = blank();
+    const d = Object.assign(blank(), saved); // 不認得的欄位也會保留，不會被刪掉
+    const kind = v => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+    for (const k of Object.keys(def)) {
+      if (kind(d[k]) === kind(def[k])) continue;
+      if (kind(def[k]) === 'number' && Number.isFinite(Number(d[k]))) d[k] = Number(d[k]);
+      else d[k] = def[k];
+    }
+    let v = Number(d.schema) || 1;
+    while (v < SCHEMA) { v++; if (MIGRATIONS[v]) MIGRATIONS[v](d); }
+    d.schema = Math.max(v, SCHEMA); // 如果存檔來自更新版的網站，也不要把版本號降回去
+    if (!d.owned.includes('tree')) d.owned.unshift('tree');
+    if (!THEMES[d.theme]) d.theme = 'tree';
+    while (d.trophies.length < Math.floor(d.xp / CYCLE)) d.trophies.push({ theme: d.theme, date: '' });
+    return d;
+  }
+
+  const rawMain = ls.get(KEY);
+  let saved = parseSave(rawMain);
+  if (rawMain && !saved) { // 主存檔讀不懂：保留原文，改用自動備份
+    ls.set(`${KEY}-broken-${Date.now()}`, rawMain);
+    saved = parseSave(ls.get(BACKUP_KEY));
+  }
+  let data = normalize(saved || {});
+
+  // 每天自動備份一次（只會用「進度更多」的資料蓋掉舊備份，避免把好的備份蓋掉）
+  function backup(force = false) {
+    const old = parseSave(ls.get(BACKUP_KEY));
+    if (!force && ls.get(BACKUP_KEY + '-day') === dayKey()) return;
+    if (!force && old && (old.xp || 0) > data.xp && (old.total || 0) > data.total) return;
+    if (data.xp > 0 || data.total > 0) {
+      ls.set(BACKUP_KEY, JSON.stringify(data));
+      ls.set(BACKUP_KEY + '-day', dayKey());
+    }
+  }
+  backup();
+
+  let saveTimer = 0;
+  const saveNow = () => { ls.set(KEY, JSON.stringify(data)); };
+  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); };
+  window.addEventListener('beforeunload', saveNow);
   function today() {
     const k = dayKey();
     if (!data.days[k]) {
@@ -507,9 +560,38 @@
   });
   $('goalPill').addEventListener('click', () => document.querySelector('.tab[data-tab="me"]').click());
 
+  /* ---------- 匯出 / 匯入備份（換電腦、換瀏覽器、網址改變時可以帶著走） ---------- */
+  $('exportSave').addEventListener('click', () => {
+    saveNow();
+    const pack = {
+      app: 'cangjie-typing', version: SCHEMA, exportedAt: new Date().toISOString(),
+      data, settings: parseSave(ls.get('cj-settings')) || {},
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 1)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `倉頡打字練習-備份-${dayKey()}.json` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $('importSave').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const pack = parseSave(await file.text());
+    const incoming = pack && (pack.app === 'cangjie-typing' ? pack.data : pack);
+    if (!incoming || typeof incoming !== 'object' || !('xp' in incoming)) { alert('這不是倉頡打字練習的備份檔。'); return; }
+    if (!confirm(`要用這個備份取代目前的紀錄嗎？\n備份內容：${Number(incoming.xp) || 0} 經驗、${Number(incoming.coins) || 0} 金幣。\n（目前的紀錄會先自動備份一份）`)) return;
+    backup(true);
+    ls.set(KEY, JSON.stringify(normalize(incoming)));
+    if (pack.settings && typeof pack.settings === 'object') ls.set('cj-settings', JSON.stringify(pack.settings));
+    window.removeEventListener('beforeunload', saveNow); // 避免重新整理時把舊資料存回去
+    location.reload();
+  });
+
   $('treeReset').addEventListener('click', () => {
     if (!confirm('確定要清除所有紀錄嗎？經驗值、等級、收藏品、金幣、已購買的主題、打字數、練習時間都會歸零，而且無法復原。')) return;
-    data = blank();
+    backup(true); // 清除前先備份一份
+    data = normalize({});
     shownLevel = 1;
     setTier(document.body, tierOf(1));
     saveNow(); renderChip(); renderPanel();

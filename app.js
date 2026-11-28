@@ -17,7 +17,12 @@ const BLANK_KEYS = ['[]', ';\'', ',./']; // 右手沒用到的鍵，只畫空白
  * ========================================================= */
 const settings = Object.assign(
   { letters: false, drillHint: true, testHint: false, set: 'common300', min: 3, src: 'passage', custom: '', cj: '5' },
-  (() => { try { return JSON.parse(localStorage.getItem('cj-settings')) || {}; } catch { return {}; } })()
+  (() => {
+    // 設定讀不懂時保留原文（不覆蓋），改用預設值；欄位只能新增，不要改名
+    let raw = null;
+    try { raw = localStorage.getItem('cj-settings'); const o = JSON.parse(raw); return o && typeof o === 'object' ? o : {}; }
+    catch { try { if (raw) localStorage.setItem('cj-settings-broken-' + Date.now(), raw); } catch { /* 忽略 */ } return {}; }
+  })()
 );
 const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
 

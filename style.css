@@ -551,3 +551,5 @@ body.tier-rainbow::before {
 .btn.primary, .btn.primary:disabled { color: #fff; }
 .btn.primary:disabled { opacity: .5; border-color: var(--accent); }
 #weakDrill { color: #fff; }
+.me-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.me-foot-note { font-size: 12px; color: var(--muted); margin-right: auto; }

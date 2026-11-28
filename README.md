@@ -28,3 +28,15 @@
 
 - 倉頡五代：[Rime cangjie5](https://github.com/rime/rime-cangjie)（GPL）
 - 倉頡三代：[Cangjie3-Plus 倉頡三代補完計畫](https://github.com/Arthurmcarthur/Cangjie3-Plus)（MIT），使用 `cj3-30000.txt`
+
+## 資料保存（更新網站時請務必遵守）
+
+使用者的紀錄存在瀏覽器的 localStorage，網站更新時不能讓這些資料消失：
+
+1. **不要改名或刪除 key**：`cj-xp`（進度）、`cj-settings`（設定）、`cj-xp-backup`（每日自動備份）。
+2. **欄位只能新增**：新欄位寫進 `progress.js` 的 `blank()`，舊存檔會自動補上預設值；不認得的欄位也會原樣保留。
+3. **一定要改資料格式時**：把 `progress.js` 的 `SCHEMA` 加 1，並在 `MIGRATIONS` 寫好從舊格式升級的步驟。
+4. **只存原始事實**（經驗、金幣、紀錄），等級、輪數、門檻都由公式計算，調整公式不會影響存檔。
+5. **讀不懂的存檔不會被覆蓋**：原文另存為 `cj-xp-broken-時間`，並改用自動備份。
+
+使用者也可以在「個人中心」下載／匯入備份檔。注意 localStorage 綁定網址，如果網站網址改變（例如換網域），舊網址的紀錄不會自動搬過去，需要用備份檔轉移。

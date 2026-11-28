@@ -193,7 +193,13 @@
 
       <h3 class="sec-title"><span id="roadTitle">成長之路</span> <small>（點已解鎖的造型可以看大圖）</small></h3>
       <div class="road" id="treeRoad"></div>
-      <div class="me-foot"><button class="btn" id="treeReset">清除所有紀錄</button></div>
+      <div class="me-foot">
+        <span class="me-foot-note">紀錄存在這個瀏覽器裡。換電腦、換瀏覽器前，記得先下載備份。</span>
+        <button class="btn" id="exportSave">⬇️ 下載備份</button>
+        <button class="btn" id="importSave">⬆️ 匯入備份</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button class="btn" id="treeReset">清除所有紀錄</button>
+      </div>
     </section>
 
     <!-- ========== 螢幕鍵盤（練習與測驗共用） ========== -->
