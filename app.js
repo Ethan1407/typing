@@ -12,17 +12,33 @@ const RADICAL = {
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const BLANK_KEYS = ['[]', ';\'', ',./']; // 右手沒用到的鍵，只畫空白鍵帽
 
+/* =========================================================
+ * 設定（存在瀏覽器）
+ * ========================================================= */
+const settings = Object.assign(
+  { letters: false, drillHint: true, testHint: false, set: 'common300', min: 3, src: 'passage', custom: '', cj: '5' },
+  (() => { try { return JSON.parse(localStorage.getItem('cj-settings')) || {}; } catch { return {}; } })()
+);
+const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
+
+/* ---------- 碼表：倉頡五代 / 三代 可切換 ---------- */
 const DICT = new Map();      // 字 -> [字碼...]
 const CODE2CH = new Map();   // 字碼 -> [字...]
-for (const line of window.CJ_RAW.split('\n')) {
-  const ch = String.fromCodePoint(line.codePointAt(0));
-  const codes = line.slice(ch.length).split(',');
-  DICT.set(ch, codes);
-  for (const c of codes) {
-    if (!CODE2CH.has(c)) CODE2CH.set(c, []);
-    CODE2CH.get(c).push(ch);
+function loadDict() {
+  DICT.clear(); CODE2CH.clear();
+  if (settings.cj === '3' && !window.CJ3_RAW) settings.cj = '5';
+  const raw = settings.cj === '3' ? window.CJ3_RAW : window.CJ_RAW;
+  for (const line of raw.split('\n')) {
+    const ch = String.fromCodePoint(line.codePointAt(0));
+    const codes = line.slice(ch.length).split(',');
+    DICT.set(ch, codes);
+    for (const c of codes) {
+      if (!CODE2CH.has(c)) CODE2CH.set(c, []);
+      CODE2CH.get(c).push(ch);
+    }
   }
 }
+loadDict();
 const COMMON = [...new Set([...window.COMMON_CHARS])].filter(c => DICT.has(c));
 const COMMON_RANK = new Map(COMMON.map((c, i) => [c, i]));
 const rank = ch => COMMON_RANK.has(ch) ? COMMON_RANK.get(ch)
@@ -40,15 +56,6 @@ function shuffle(a) {
 }
 // 在多個字碼中，挑出跟目前已輸入部分相符的那一個（沒有就用第一個）
 const codeFor = (ch, buf) => codesOf(ch).find(c => c.startsWith(buf)) || codesOf(ch)[0] || '';
-
-/* =========================================================
- * 設定（存在瀏覽器）
- * ========================================================= */
-const settings = Object.assign(
-  { letters: false, drillHint: true, testHint: false, set: 'common300', min: 3, src: 'passage', custom: '' },
-  (() => { try { return JSON.parse(localStorage.getItem('cj-settings')) || {}; } catch { return {}; } })()
-);
-const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
 
 /* =========================================================
  * 螢幕鍵盤
@@ -136,6 +143,10 @@ const drill = {
       case 'common': return COMMON;
       case 'custom': {
         const list = [...new Set([...settings.custom])].filter(c => DICT.has(c));
+        return list.length ? list : COMMON.slice(0, 300);
+      }
+      case 'hard': { // 難拆字
+        const list = [...new Set([...window.HARD_CHARS])].filter(c => DICT.has(c));
         return list.length ? list : COMMON.slice(0, 300);
       }
       case 'weak': { // 依照練習紀錄，挑錯最多、打最慢的字
@@ -602,6 +613,21 @@ $('optBlind').addEventListener('change', e => {
 });
 $('optSound').checked = !!settings.sound;
 $('optSound').addEventListener('change', e => { settings.sound = e.target.checked; saveSettings(); e.target.blur(); sfx('ok'); });
+// 倉頡版本切換
+const showCjVersion = () => {
+  $('footNote').textContent = settings.cj === '3'
+    ? '目前碼表：倉頡三代（Cangjie3-Plus 倉頡三代補完計畫，MIT）。可在右上角「設定」切換成五代。'
+    : '目前碼表：倉頡五代（Rime cangjie5，GPL）。可在右上角「設定」切換成三代。';
+  $('cjBadge').textContent = settings.cj === '3' ? '三代' : '五代';
+};
+$('optCj').value = settings.cj;
+showCjVersion();
+$('optCj').addEventListener('change', e => {
+  settings.cj = e.target.value; saveSettings(); e.target.blur();
+  loadDict(); showCjVersion();
+  drill.reset(); test.reset();
+  if ($('searchInput').value.trim()) doSearch();
+});
 $('optGoal').value = String(XP.getGoal());
 $('optGoal').addEventListener('change', e => { XP.setGoal(Number(e.target.value)); e.target.blur(); });
 

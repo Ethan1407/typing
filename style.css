@@ -545,3 +545,9 @@ body.tier-rainbow::before {
 .weak-item span:first-of-type { color: var(--bad); }
 .weak-list .empty { flex: 1; padding: 16px; }
 @media (max-width: 720px) { .goal-pill small { display: none; } }
+.cj-badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+.cj-badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+/* 主要按鈕在不能按的時候，文字也維持白色，才看得清楚 */
+.btn.primary, .btn.primary:disabled { color: #fff; }
+.btn.primary:disabled { opacity: .5; border-color: var(--accent); }
+#weakDrill { color: #fff; }

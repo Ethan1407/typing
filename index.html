@@ -13,7 +13,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">倉</span>倉頡打字練習</div>
+    <div class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="drill">單字練習</button>
       <button class="tab" data-tab="test">文章測驗</button>
@@ -39,6 +39,9 @@
         <label class="switch"><input type="checkbox" id="optBlind"> 盲打模式（隱藏螢幕鍵盤）</label>
         <label class="switch"><input type="checkbox" id="optSound"> 打字音效</label>
         <label class="switch"><input type="checkbox" id="optDark"> 深色模式</label>
+        <label class="goal-set">⌨️ 倉頡版本
+          <select id="optCj"><option value="5">五代</option><option value="3">三代</option></select>
+        </label>
         <label class="goal-set">🎯 每日目標
           <select id="optGoal">
             <option value="30">30 字</option><option value="50">50 字</option><option value="100">100 字</option>
@@ -59,6 +62,7 @@
           <button data-set="radical">字根</button>
           <button data-set="common300" class="on">常用 300 字</button>
           <button data-set="common">常用 850 字</button>
+          <button data-set="hard" title="倉頡裡容易拆錯的字">難拆字</button>
           <button data-set="weak" title="依照你的練習紀錄，挑出最常打錯、打最慢的字">弱字</button>
           <button data-set="custom">自訂</button>
         </div>
@@ -199,9 +203,10 @@
     <div class="card history" id="testHistory" hidden></div>
   </main>
 
-  <footer class="foot">碼表：倉頡五代（Rime cangjie5，GPL）。如果你用的倉頡輸入法是其他版本（例如三代），少數字的拆法可能不同。</footer>
+  <footer class="foot" id="footNote"></footer>
 
   <script src="data/cangjie-dict.js"></script>
+  <script src="data/cangjie3-dict.js"></script>
   <script src="data/texts.js"></script>
   <div class="lv-toast" id="lvToast" hidden></div>
 
@@ -219,6 +224,7 @@
 
   <script src="themes.js"></script>
   <script src="themes2.js"></script>
+  <script src="themes3.js"></script>
   <script src="progress.js"></script>
   <script src="app.js"></script>
 </body>
