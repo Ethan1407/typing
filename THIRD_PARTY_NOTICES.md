@@ -7,6 +7,7 @@
 | --- | --- | --- | --- | --- |
 | 倉頡五代碼表（《五倉世紀》） | `data/cangjie-dict.js` | [rime/rime-cangjie](https://github.com/rime/rime-cangjie) 的 `cangjie5.base.dict.yaml` | GNU LGPL-3.0（碼表檔頭標示 GPL） | [licenses/LGPL-3.0.txt](licenses/LGPL-3.0.txt)、[licenses/GPL-3.0.txt](licenses/GPL-3.0.txt) |
 | 倉頡三代碼表 | `data/cangjie3-dict.js` | [Arthurmcarthur/Cangjie3-Plus](https://github.com/Arthurmcarthur/Cangjie3-Plus)（倉頡三代補完計畫）的 `cj3-30000.txt` | MIT | [licenses/Cangjie3-Plus-MIT.txt](licenses/Cangjie3-Plus-MIT.txt) |
+| 拆字部件資料（字首＋字身） | `data/split.js` | [cjkvi/cjkvi-ids](https://github.com/cjkvi/cjkvi-ids) 的 `ids.txt`（源自 [CHISE IDS Database](http://www.chise.org/)） | GNU GPL-2.0 | [licenses/GPL-2.0.txt](licenses/GPL-2.0.txt) |
 | 「倉」字字形（網站圖示） | `icons/icon.svg` 及由它產生的 PNG／ICO | [Noto Serif TC](https://github.com/notofonts/noto-cjk)（Bold） | SIL Open Font License 1.1 | [licenses/OFL-1.1-NotoSerifTC.txt](licenses/OFL-1.1-NotoSerifTC.txt) |
 
 ## 碼表的取得方式與修改說明
@@ -19,6 +20,13 @@
   node tools/build-dict.js <cangjie5.base.dict.yaml>
   node tools/build-dict.js --cj3 <cj3-30000.txt>
   ```
+
+## 拆字資料的產生方式
+
+- `data/split.js` 用 [`tools/build-split.js`](tools/build-split.js) 從 cjkvi-ids 的 `ids.txt` 產生：把字拆成部件，依倉頡「字首取首尾、字身取首次尾」的規則算出字碼，
+  只保留和碼表字碼完全相同的結果。重新產生：`node tools/build-split.js <ids.txt>`
+- `data/zigen.js`（字根與輔助字形表、拆字規則）是本專案自行整理撰寫，參考了 hkcards 倉頡輸入法教學、gholk〈倉頡拆字取碼原理〉與維基百科 Cangjie input method 條目，
+  例字的字碼由網頁從上方碼表讀取。
 
 ## 其他
 

@@ -383,6 +383,19 @@
   const panelOpen = () => $('tab-me').classList.contains('active');
   let lastKey = 0;
 
+  // 加經驗值（金幣、升級動畫一起處理）
+  function addXp(xp) {
+    const coinGain = Math.floor((data.xp + xp) / XP_PER_COIN) - Math.floor(data.xp / XP_PER_COIN); // 餘數會累積到下一個字
+    data.xp += xp;
+    data.coins += coinGain;
+    floatText(`+${xp} 經驗${coinGain ? `  🪙+${coinGain}` : ''}`);
+    const before = cycleOf(data.xp - xp);
+    const abs = absLevel(data.xp);
+    if (cycleOf(data.xp) > before) { shownLevel = abs; newCycle(cycleOf(data.xp), abs); }
+    else if (abs > shownLevel) { shownLevel = abs; levelUp(levelOf(data.xp), abs); }
+    renderChip();
+  }
+
   window.XP = {
     // 打完一個字時呼叫：ok = 是否打對，xp = 獲得的經驗（字碼長度，0 表示這個字不給獎勵）
     record(ok, xp) {
@@ -394,18 +407,15 @@
         data.coins += GOAL_BONUS;
         toast(`<div class="goal-ring done" style="--p:100;width:64px;height:64px"></div><div><small>達成今日目標！獎勵 🪙 +${GOAL_BONUS}</small><b>今天打對 ${d.chars} 個字</b><span>明天也要繼續保持喔！</span></div>`);
       }
-      if (xp) {
-        const coinGain = Math.floor((data.xp + xp) / XP_PER_COIN) - Math.floor(data.xp / XP_PER_COIN); // 餘數會累積到下一個字
-        data.xp += xp;
-        data.coins += coinGain;
-        floatText(`+${xp} 經驗${coinGain ? `  🪙+${coinGain}` : ''}`);
-        const before = cycleOf(data.xp - xp);
-        const abs = absLevel(data.xp);
-        if (cycleOf(data.xp) > before) { shownLevel = abs; newCycle(cycleOf(data.xp), abs); }
-        else if (abs > shownLevel) { shownLevel = abs; levelUp(levelOf(data.xp), abs); }
-        renderChip();
-      }
+      if (xp) addXp(xp);
       renderGoal();
+      $('xpChipCoins').textContent = data.coins.toLocaleString();
+      save();
+      if (panelOpen()) renderPanel();
+    },
+    // 其他練習（如拆字練習）的經驗：不算進打字字數和正確率
+    bonus(xp) {
+      addXp(xp);
       $('xpChipCoins').textContent = data.coins.toLocaleString();
       save();
       if (panelOpen()) renderPanel();

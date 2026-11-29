@@ -43,6 +43,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="drill">單字練習</button>
       <button class="tab" data-tab="test">文章測驗</button>
+      <button class="tab" data-tab="split">拆字練習</button>
       <button class="tab" data-tab="search">字碼查詢</button>
       <button class="tab" data-tab="me">個人中心</button>
     </nav>
@@ -151,6 +152,38 @@
       </div>
 
       <div class="result" id="testResult" hidden></div>
+    </section>
+
+    <!-- ========== 拆字練習／字根表 ========== -->
+    <section id="tab-split" class="panel">
+      <div class="toolbar">
+        <div class="seg" id="splitViewSeg">
+          <button data-view="quiz" class="on">拆字練習</button>
+          <button data-view="rules">拆字規則</button>
+          <button data-view="table">字根表</button>
+        </div>
+        <div class="seg" id="splitSet">
+          <button data-sset="common300" class="on">常用 300 字</button>
+          <button data-sset="common">常用 850 字</button>
+          <button data-sset="hard">難拆字</button>
+        </div>
+      </div>
+      <div id="splitQuiz">
+        <div class="stage split-stage">
+          <div class="split-char" id="splitChar">　</div>
+          <p class="split-ask" id="splitAsk"></p>
+          <div class="split-opts" id="splitOpts"></div>
+          <div class="split-teach" id="splitTeach" hidden></div>
+          <button class="btn primary" id="splitNext">下一個字 →</button>
+        </div>
+        <div class="stats stats-3">
+          <div><span id="sTotal">0</span><small>已作答</small></div>
+          <div><span id="sAcc">100%</span><small>正確率</small></div>
+          <div><span id="sStreak">0</span><small>連續答對</small></div>
+        </div>
+      </div>
+      <div id="splitRules" hidden></div>
+      <div id="splitTable" hidden></div>
     </section>
 
     <!-- ========== 字碼查詢 ========== -->
@@ -287,6 +320,8 @@
   <script src="data/cangjie-dict.js"></script>
   <script src="data/cangjie3-dict.js"></script>
   <script src="data/texts.js"></script>
+  <script src="data/zigen.js"></script>
+  <script src="data/split.js"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 成長之路：查看已解鎖的造型 -->

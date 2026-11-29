@@ -521,6 +521,7 @@ function renderCard(ch) {
         </div>
         <div class="card-actions"><button class="btn" data-drill="${ch}">加入自訂練習</button></div>
       </div>
+      <div class="sim-group"><h4>怎麼拆</h4>${renderSplit(ch)}</div>
       ${group('同碼字', sim.same, '打一樣的碼，要選字')}
       ${group('只差一碼', sim.one, '橘色是不一樣的字根')}
       ${group('首尾碼相同', sim.shape, '字形結構相近，容易搞混')}
@@ -551,6 +552,176 @@ function doSearch() {
 }
 
 /* =========================================================
+ * 拆字：字首＋字身的拆字教學、拆字練習、字根表
+ * ========================================================= */
+const SPLIT_CACHE = {};
+function splitOf(ch) {
+  const v = settings.cj === '3' ? '3' : '5';
+  if (!SPLIT_CACHE[v]) {
+    const raw = (window.CJ_SPLIT || {})[v] || '';
+    SPLIT_CACHE[v] = new Map(raw.split('\n').filter(Boolean).map(l => {
+      const [c, s] = l.split('\t');
+      return [c, s.split(';').map(p => { const [part, code, mark, g] = p.split(','); return { part, code, mark: [...mark].map(Number), g: +g }; })];
+    }));
+  }
+  const parts = SPLIT_CACHE[v].get(ch);
+  // 碼表換了版本或字碼對不上時不顯示拆法
+  if (!parts) return null;
+  const code = parts.map(p => [...p.code].filter((_, i) => p.mark[i]).join('')).join('');
+  return codesOf(ch).includes(code) ? parts : null;
+}
+const radSpan = (l, cls = '') => `<span class="sp-r ${cls}">${RADICAL[l] || l}<small>${l.toUpperCase()}</small></span>`;
+function renderSplit(ch, compact) {
+  const parts = splitOf(ch);
+  const code = codesOf(ch)[0] || '';
+  if (!parts && compact) { // 拆字規則頁的小範例：整字＝字根
+    return `<div class="sp"><div class="sp-eq"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span><div class="sp-part g0"><div class="sp-rads">${[...code].map(l => radSpan(l, 'on')).join('')}</div></div></div></div>`;
+  }
+  if (!parts) {
+    return `<div class="sp">
+      <div class="sp-final"><div class="sp-grp g0"><b class="sp-lab">字根</b>${[...code].map(l => radSpan(l, 'on')).join('')}</div></div>
+      ${specialNote(ch) || `<p class="sp-rule">這個字還沒有「字首＋字身」的拆解資料。單一個字（獨體字）依字形順序取 首、次、三、尾 碼，字根不夠時全部都要打。可以對照「字根表」看每個字根代表的字形。</p>`}
+    </div>`;
+  }
+  const groups = [0, 1].map(g => parts.filter(p => p.g === g));
+  const partHtml = p => `<div class="sp-part g${p.g}">
+      <div class="sp-box">${p.part}</div>
+      <div class="sp-rads">${[...p.code].map((l, i) => radSpan(l, p.mark[i] ? 'on' : 'off')).join('')}</div>
+    </div>`;
+  const eq = groups.filter(g => g.length).map(g => g.map(partHtml).join('<span class="sp-op">+</span>')).join('<span class="sp-op">+</span>');
+  const taken = g => groups[g].flatMap(p => [...p.code].filter((_, i) => p.mark[i]));
+  const fin = [0, 1].filter(g => taken(g).length).map(g =>
+    `<div class="sp-grp g${g}"><b class="sp-lab">${g ? '字身' : '字首'}</b>${taken(g).map(l => radSpan(l, 'on')).join('')}</div>`).join('');
+  const omitted = parts.some(p => p.mark.includes(0));
+  return `<div class="sp">
+    <div class="sp-eq"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span>${eq}</div>
+    <div class="sp-final">${fin}</div>
+    ${compact ? '' : `<p class="sp-rule">字首取 首、尾 碼；字身取 首、次、尾 碼${omitted ? '，劃掉的字根是省略的部分' : ''}。部件的字根不夠時，原本可以省略的也要打。</p>`}
+    ${compact ? '' : specialNote(ch)}
+  </div>`;
+}
+
+
+// 特殊拆法：常見錯誤 vs 正確拆法，以及為什麼
+const SPECIAL = new Map((window.CJ_RULES || []).flatMap(r => (r.special || []).map(s => [s.ch, { ...s, rule: r.title }])));
+function specialHtml(s) {
+  const right = codesOf(s.ch)[0] || '';
+  return `<div class="sp-special">
+    <div class="sp-box sp-whole">${s.ch}</div>
+    <div class="sp-cmp">
+      <div class="sp-wrong"><b>✗</b>${[...s.wrong].map(l => radSpan(l, 'off')).join('')}</div>
+      <div class="sp-right"><b>✓</b>${[...right].map(l => radSpan(l, 'on')).join('')}</div>
+      <p>${s.why}</p>
+    </div>
+  </div>`;
+}
+function specialNote(ch) {
+  const s = SPECIAL.get(ch);
+  return s ? `<div class="sp-note"><b>特殊拆法：${s.rule}</b>${specialHtml(s)}</div>` : '';
+}
+function renderRules() {
+  const look = c => `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0] || '')}</small></button>`;
+  $('splitRules').innerHTML = window.CJ_RULES.map((r, i) => `
+    <section class="rule-card">
+      <h3><span class="rule-no">${i + 1}</span>${r.title}</h3>
+      <p class="rule-text">${r.text}</p>
+      ${r.demo ? `<div class="rule-demos">${[...r.demo].filter(c => DICT.has(c)).map(c => `<div class="rule-demo">${renderSplit(c, true)}</div>`).join('')}</div>` : ''}
+      ${r.special ? r.special.filter(s => DICT.has(s.ch)).map(specialHtml).join('') : ''}
+      ${r.nan ? `<div class="rule-fixed">${[...r.nan].filter(c => DICT.has(c)).map(c => {
+        const code = codesOf(c).find(x => x.includes('x')) || codesOf(c)[0];
+        return `<button class="fx fx-btn" data-look="${c}"><div class="sp-box">${c}</div><div class="fx-code">${[...code].map(l => radSpan(l, l === 'x' ? 'on nan' : 'on')).join('')}</div></button>`;
+      }).join('')}</div>` : ''}
+      ${r.fixed ? `<div class="rule-fixed">${r.fixed.map(([shape, code, ex, note]) => `
+        <div class="fx">
+          <div class="sp-box">${shape}</div>
+          <div class="fx-code">${[...code].map(l => radSpan(l, 'on')).join('')}</div>
+          <div class="fx-ex">${[...ex].filter(c => DICT.has(c)).map(look).join('')}</div>
+          ${note ? `<small class="fx-note">${note}</small>` : ''}
+        </div>`).join('')}</div>` : ''}
+    </section>`).join('') +
+    '<p class="zg-src">規則整理自倉頡輸入法的取碼原則；例字的字碼依你目前選的碼表（五代／三代）顯示。點例字可以查看完整拆法。</p>';
+}
+
+const CONFUSE = { a: 'bw', b: 'au', c: 'f', d: 'jq', e: 'k', f: 'c', g: 'jm', h: 'o', i: 'y', j: 'kt', k: 'je', l: 'n', m: 'g', n: 'sv', o: 'h', p: 'v', q: 'd', r: 'w', s: 'n', t: 'j', u: 'w', v: 'n', w: 'r', y: 'i' };
+const splitQuiz = {
+  cur: '', opts: [], answer: 0, chosen: -1, total: 0, ok: 0, streak: 0, recent: [],
+  pool() {
+    const s = settings.splitSet || 'common300';
+    const list = s === 'hard' ? [...window.HARD_CHARS] : s === 'common' ? COMMON : COMMON.slice(0, 300);
+    return [...new Set(list)].filter(c => DICT.has(c));
+  },
+  options(ch) {
+    const valid = new Set(codesOf(ch));
+    const right = codesOf(ch)[0];
+    const cand = new Set();
+    [...right].forEach((l, i) => {
+      for (const x of CONFUSE[l] || '') cand.add(right.slice(0, i) + x + right.slice(i + 1));
+      if (i && right[i] !== right[i - 1]) cand.add(right.slice(0, i - 1) + right[i] + right[i - 1] + right.slice(i + 1));
+      if (right.length > 1) cand.add(right.slice(0, i) + right.slice(i + 1));
+    });
+    if (right.length < 5) for (const x of CONFUSE[right.at(-1)] || '') cand.add(right + x);
+    let wrong = shuffle([...cand].filter(c => c && !valid.has(c)));
+    while (wrong.length < 3) { const c = codesOf(pick(COMMON))[0]; if (c && !valid.has(c) && !wrong.includes(c)) wrong.push(c); }
+    const opts = shuffle([right, ...wrong.slice(0, 3)]);
+    return { opts, answer: opts.indexOf(right) };
+  },
+  next() {
+    const pool = this.pool();
+    let c = pick(pool);
+    for (let i = 0; i < 20 && this.recent.includes(c); i++) c = pick(pool);
+    this.recent = [...this.recent, c].slice(-Math.min(30, Math.floor(pool.length / 2)));
+    Object.assign(this, { cur: c, chosen: -1 }, this.options(c));
+    this.render();
+  },
+  choose(i) {
+    if (this.chosen >= 0 || !this.opts[i]) return;
+    this.chosen = i;
+    const right = i === this.answer;
+    this.total++;
+    if (right) { this.ok++; this.streak++; XP.bonus(1); sfx('ok'); }
+    else { this.streak = 0; sfx('bad'); }
+    this.render();
+  },
+  render() {
+    $('splitChar').textContent = this.cur;
+    $('splitOpts').innerHTML = this.opts.map((code, i) => {
+      let cls = '';
+      if (this.chosen >= 0) cls = i === this.answer ? ' right' : i === this.chosen ? ' wrong' : ' dim';
+      return `<button class="split-opt${cls}" data-opt="${i}"><kbd>${i + 1}</kbd><span>${[...code].map(l => RADICAL[l]).join(' ')}</span></button>`;
+    }).join('');
+    const done = this.chosen >= 0;
+    $('splitTeach').hidden = !done;
+    $('splitTeach').innerHTML = done ? `<div class="split-verdict ${this.chosen === this.answer ? 'ok' : 'bad'}">${this.chosen === this.answer ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(this.opts[this.answer])}<span class="code-alt">${this.opts[this.answer].toUpperCase()}</span></div>${renderSplit(this.cur)}` : '';
+    $('splitAsk').textContent = done ? '按 Enter 或空白鍵看下一個字' : '這個字由哪些字根組成？按 1–4 或點選答案';
+    $('sTotal').textContent = this.total;
+    $('sAcc').textContent = (this.total ? Math.round(this.ok / this.total * 100) : 100) + '%';
+    $('sStreak').textContent = this.streak;
+  },
+};
+
+function renderZigen() {
+  const ex = s => [...s].filter(c => DICT.has(c)).map(c =>
+    `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0])}</small></button>`).join('');
+  $('splitTable').innerHTML = `<p class="zg-intro">倉頡有 24 個字根，每個字根除了本身的字形，還代表幾個相似的「輔助字形」。看到字裡有這些形狀，就打對應的字根。點例字可以查看完整拆法。</p>
+    <div class="zg-grid">${window.ZIGEN.map(z => `
+      <div class="zg-card">
+        <div class="zg-head"><span class="zg-key">${z.k.toUpperCase()}</span><b>${z.r}</b><small>${z.cat}</small></div>
+        <ul>${z.shapes.map(([s, d, e]) => `<li><span class="zg-shape${[...s.replace(/ /g, '')].length > 2 ? ' long' : ''}">${s}</span><span class="zg-desc">${d}</span><span class="zg-exs">${ex(e)}</span></li>`).join('')}</ul>
+      </div>`).join('')}</div>
+    <p class="zg-src">資料整理自 hkcards 倉頡輸入法教學、gholk〈倉頡拆字取碼原理〉與維基百科；輔助字形在三代、五代之間有少數差異，例字的字碼依你目前選的碼表顯示。</p>`;
+}
+function splitView(v) {
+  settings.splitView = v; saveSettings();
+  segSelect('splitViewSeg', 'view', v);
+  $('splitQuiz').hidden = v !== 'quiz';
+  $('splitTable').hidden = v !== 'table';
+  $('splitRules').hidden = v !== 'rules';
+  $('splitSet').hidden = v !== 'quiz';
+  if (v === 'table') renderZigen();
+  if (v === 'rules') renderRules();
+}
+
+/* =========================================================
  * 介面串接
  * ========================================================= */
 let activeTab = 'drill';
@@ -558,7 +729,8 @@ function switchTab(name) {
   activeTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
-  $('keyboard').hidden = name === 'search' || name === 'me' || !!settings.blind;
+  $('keyboard').hidden = name === 'search' || name === 'me' || name === 'split' || !!settings.blind;
+  if (name === 'split') { if (!splitQuiz.cur) splitQuiz.next(); splitView(settings.splitView || 'quiz'); }
   if (name === 'me') XP.renderPanel();
   if (name === 'search') { kb.setNext(null); $('searchInput').focus(); }
   else { document.activeElement && document.activeElement.blur(); }
@@ -591,6 +763,13 @@ document.addEventListener('keydown', e => {
   const t = e.target;
   if (t && (t.tagName === 'INPUT' && t.type === 'text' || t.tagName === 'TEXTAREA')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (activeTab === 'split') { // 拆字練習：1–4 選答案，Enter／空白鍵下一題
+    if (settings.splitView && settings.splitView !== 'quiz') return;
+    const d = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+    if (d) { e.preventDefault(); splitQuiz.choose(+d[1] - 1); }
+    else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && splitQuiz.chosen >= 0) { e.preventDefault(); splitQuiz.next(); }
+    return;
+  }
   if (e.code === 'Tab' && activeTab === 'test') { // Tab：同一篇重來；Shift+Tab：換一篇
     e.preventDefault();
     if (e.shiftKey) test.generate(); else test.reset();
@@ -613,6 +792,12 @@ document.addEventListener('keydown', e => {
 // 分頁
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
 $('xpChip').addEventListener('click', () => switchTab('me'));
+$('splitOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (b) { splitQuiz.choose(+b.dataset.opt); b.blur(); } });
+$('splitNext').addEventListener('click', e => { e.target.blur(); splitQuiz.next(); });
+$('splitViewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) splitView(b.dataset.view); });
+$('splitSet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.splitSet = b.dataset.sset; saveSettings(); segSelect('splitSet', 'sset', b.dataset.sset); splitQuiz.recent = []; splitQuiz.next(); });
+segSelect('splitSet', 'sset', settings.splitSet || 'common300');
+['splitTable', 'splitRules'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; switchTab('search'); $('searchInput').value = b.dataset.look; doSearch(); }));
 
 // 鍵盤字母開關
 $('optLetters').checked = settings.letters;

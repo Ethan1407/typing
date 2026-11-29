@@ -7,6 +7,7 @@
 ## 功能
 
 - **單字練習**：字根、常用字、自訂字，「難拆字」，以及依練習紀錄自動挑出的「弱字」；螢幕鍵盤只顯示倉頡字根並提示下一個鍵
+- **拆字練習**：看到一個字，從四個選項判斷它由哪些字根組成；答完會用「字首＋字身」圖解每個部件取了哪幾碼、省略了哪些。另有「拆字規則」（取碼原則、字根取大、固定兩碼字形、難字碼等特殊情況）與「字根表」（24 個字根與輔助字形）
 - **文章測驗**：1 / 3 / 5 分鐘限時，計算速度（字/分）、正確率與錯字，並保留所有成績畫出進步曲線
 - **倉頡五代／三代切換、每日目標、盲打模式、打字音效**：都在右上角「設定」裡
 - **字碼查詢**：用注音打出中文字查倉頡碼，並列出同碼、差一碼、字形相近的字
@@ -25,6 +26,8 @@
 | `data/cangjie-dict.js` | 倉頡五代碼表（由 `tools/build-dict.js` 產生） |
 | `data/cangjie3-dict.js` | 倉頡三代碼表（由 `tools/build-dict.js --cj3` 產生） |
 | `data/texts.js` | 練習文章與常用字表 |
+| `data/zigen.js` | 字根與輔助字形表、拆字規則與特殊例子（手動整理） |
+| `data/split.js` | 拆字教學資料（由 `tools/build-split.js` 從 cjkvi-ids 產生） |
 | `zi/` | 每個常用字的倉頡碼查詢頁（約 1000 頁）與常用字碼表，由 `tools/build-pages.js` 產生 |
 | `sitemap.xml` | 網站地圖，也由 `tools/build-pages.js` 產生 |
 
@@ -43,6 +46,7 @@ node tools/build-pages.js
 - 本專案自己撰寫的程式碼與圖案：[MIT 授權](LICENSE)
 - 倉頡五代碼表：[Rime cangjie5](https://github.com/rime/rime-cangjie)（LGPL-3.0）
 - 倉頡三代碼表：[Cangjie3-Plus 倉頡三代補完計畫](https://github.com/Arthurmcarthur/Cangjie3-Plus)（MIT），使用 `cj3-30000.txt`
+- 拆字部件資料：[cjkvi-ids](https://github.com/cjkvi/cjkvi-ids)（源自 CHISE IDS，GPL-2.0）
 - 網站圖示的「倉」字字形：[Noto Serif TC](https://github.com/notofonts/noto-cjk)（SIL OFL 1.1）
 
 詳細說明與授權全文請見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 與 [licenses/](licenses/)。

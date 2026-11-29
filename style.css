@@ -625,3 +625,101 @@ a.btn.primary { color: #fff; }
 .brand { white-space: nowrap; }
 @media (max-width: 1180px) { .tab { padding: 8px 10px; } .goal-pill small { display: none; } }
 .about[hidden] { display: none; }
+
+/* ---------- 拆字練習、拆字規則、字根表 ---------- */
+:root { --g0: #b4380f; --g0-soft: #fdebe3; --g1: #1d4ed8; --g1-soft: #e6edfd; }
+:root[data-theme="dark"] { --g0: #fb8a5c; --g0-soft: #4a2416; --g1: #8fb0ff; --g1-soft: #1c2848; }
+#splitQuiz[hidden], #splitTable[hidden], #splitRules[hidden], #splitSet[hidden] { display: none; }
+.split-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.split-char { font-family: var(--serif); font-size: 112px; line-height: 1; width: 160px; height: 160px; display: grid; place-items: center; background: var(--surface-2); border-radius: 16px; }
+.split-ask { margin: 0; color: var(--muted); font-size: 14px; }
+.split-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 760px; }
+.split-opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 20px; cursor: pointer; transition: border-color .15s, background .15s; }
+.split-opt:hover { border-color: var(--accent); }
+.split-opt kbd { flex: none; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-family: ui-monospace, Consolas, monospace; }
+.split-opt span { letter-spacing: .12em; }
+.split-opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.split-opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.split-opt.dim { opacity: .45; }
+.split-teach { width: 100%; max-width: 760px; }
+.split-verdict { font-weight: 700; font-size: 16px; margin-bottom: 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.split-verdict.ok { color: var(--ok); }
+.split-verdict.bad { color: var(--bad); }
+.stats-3 { grid-template-columns: repeat(3, 1fr); }
+
+/* 拆字圖解 */
+.sp { display: grid; gap: 12px; }
+.sp-eq { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.sp-op { font-size: 26px; color: var(--muted); align-self: center; margin-top: -24px; }
+.sp-box { font-family: var(--serif); font-size: 40px; line-height: 1; width: 64px; height: 64px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); }
+.sp-whole { font-size: 48px; width: 76px; height: 76px; border-color: var(--text); }
+.sp-part { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sp-part.g0 .sp-box { border-color: var(--g0); }
+.sp-part.g1 .sp-box { border-color: var(--g1); }
+.sp-rads { display: flex; gap: 3px; }
+.sp-r { display: inline-flex; flex-direction: column; align-items: center; min-width: 28px; padding: 3px 4px 2px; border-radius: 6px; font-size: 17px; line-height: 1.1; font-weight: 600; }
+.sp-r small { font-size: 10px; font-weight: 500; opacity: .75; font-family: ui-monospace, Consolas, monospace; }
+.sp-r.off { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px; opacity: .7; }
+.g0 .sp-r.on { color: var(--g0); background: var(--g0-soft); }
+.g1 .sp-r.on { color: var(--g1); background: var(--g1-soft); }
+.sp-r.on { color: var(--text); background: var(--surface-2); }
+.sp-r.nan { color: #fff !important; background: var(--accent) !important; }
+.sp-final { display: flex; gap: 16px; flex-wrap: wrap; }
+.sp-grp { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 3px solid var(--line); }
+.sp-grp.g0 { border-color: var(--g0); }
+.sp-grp.g1 { border-color: var(--g1); }
+.sp-lab { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.sp-rule { margin: 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+.sp-note { border-top: 1px dashed var(--line); padding-top: 10px; }
+.sp-note > b { display: block; font-size: 13px; margin-bottom: 8px; color: var(--accent); }
+.sp-special { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; }
+.sp-special + .sp-special { border-top: 1px dashed var(--line); }
+.sp-cmp { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.sp-wrong, .sp-right { display: flex; align-items: center; gap: 4px; }
+.sp-wrong > b { color: var(--bad); width: 20px; }
+.sp-right > b { color: var(--ok); width: 20px; }
+.sp-cmp p { margin: 2px 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+/* 拆字規則 */
+.rule-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+.rule-card h3 { margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+.rule-no { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; display: grid; place-items: center; }
+.rule-text { margin: 0 0 12px; font-size: 14px; line-height: 1.8; color: var(--muted); }
+.rule-demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.rule-demo { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }
+.rule-demo .sp-box { width: 52px; height: 52px; font-size: 32px; }
+.rule-demo .sp-whole { width: 58px; height: 58px; font-size: 36px; }
+.rule-fixed { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.fx { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: center; }
+.fx-btn { font: inherit; color: var(--text); cursor: pointer; }
+.fx-btn:hover { border-color: var(--accent); }
+.fx-code { display: flex; gap: 3px; }
+.fx-ex { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.fx-note { font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+/* 字根表 */
+.zg-intro { margin: 0 0 14px; font-size: 14px; line-height: 1.8; color: var(--muted); }
+.zg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.zg-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.zg-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.zg-key { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; background: var(--accent); color: #fff; font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+.zg-head b { font-family: var(--serif); font-size: 26px; }
+.zg-head small { color: var(--muted); font-size: 12px; margin-left: auto; }
+.zg-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.zg-card li { display: grid; grid-template-columns: 64px 1fr; gap: 2px 10px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); }
+.zg-shape { grid-row: span 2; font-family: var(--serif); font-size: 22px; text-align: center; line-height: 1.2; }
+.zg-desc { font-size: 12px; color: var(--muted); }
+.zg-exs { display: flex; gap: 6px; flex-wrap: wrap; }
+.zg-ex { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.zg-ex small { font-size: 11px; color: var(--muted); }
+.zg-ex:hover { border-color: var(--accent); }
+.zg-src { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 720px) {
+  .split-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split-char { font-size: 88px; width: 128px; height: 128px; }
+}
+/* 五個分頁時，中等寬度的頂部選單擠一點，避免換行 */
+@media (max-width: 1240px) { .topbar { gap: 12px; padding: 14px 16px; } .tab { padding: 8px 9px; } .tabs { gap: 2px; } }
+.split-opt span { white-space: nowrap; letter-spacing: .04em; font-size: 18px; overflow: hidden; text-overflow: clip; }
+@media (max-width: 1100px) { .tab { font-size: 14px; padding: 8px 7px; } .topbar { gap: 10px; } #xpChipName { display: none; } }
+.zg-shape.long { font-family: var(--font); font-size: 13px; color: var(--text); }
