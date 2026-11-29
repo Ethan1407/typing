@@ -162,6 +162,10 @@
           <button data-view="rules">拆字規則</button>
           <button data-view="table">字根表</button>
         </div>
+        <div class="seg" id="splitModeSeg">
+          <button data-mode="choice" class="on">選擇題</button>
+          <button data-mode="type">自己輸入</button>
+        </div>
         <div class="seg" id="splitSet">
           <button data-sset="common300" class="on">常用 300 字</button>
           <button data-sset="common">常用 850 字</button>
@@ -173,6 +177,7 @@
           <div class="split-char" id="splitChar">　</div>
           <p class="split-ask" id="splitAsk"></p>
           <div class="split-opts" id="splitOpts"></div>
+          <div class="split-input" id="splitInput" hidden></div>
           <div class="split-teach" id="splitTeach" hidden></div>
           <button class="btn primary" id="splitNext">下一個字 →</button>
         </div>
@@ -188,6 +193,7 @@
 
     <!-- ========== 字碼查詢 ========== -->
     <section id="tab-search" class="panel">
+      <button class="btn back-btn" id="backBtn" hidden>← 上一頁</button>
       <div class="search-box">
         <input id="searchInput" type="text" autocomplete="off"
                placeholder="用注音（或任何輸入法）打出要查的字，按 Enter">

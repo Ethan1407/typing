@@ -621,8 +621,10 @@ function specialNote(ch) {
 }
 function renderRules() {
   const look = c => `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0] || '')}</small></button>`;
-  $('splitRules').innerHTML = window.CJ_RULES.map((r, i) => `
-    <section class="rule-card">
+  const nav = `<nav class="rule-nav" aria-label="拆字規則目錄"><b>目錄</b>${window.CJ_RULES.map((r, i) =>
+    `<a href="#rule-${i + 1}" data-rule="${i + 1}"><span>${i + 1}</span>${r.title.replace(/（.*?）|：.*$/g, '')}</a>`).join('')}</nav>`;
+  $('splitRules').innerHTML = nav + '<div class="rule-list">' + window.CJ_RULES.map((r, i) => `
+    <section class="rule-card" id="rule-${i + 1}">
       <h3><span class="rule-no">${i + 1}</span>${r.title}</h3>
       <p class="rule-text">${r.text}</p>
       ${r.demo ? `<div class="rule-demos">${[...r.demo].filter(c => DICT.has(c)).map(c => `<div class="rule-demo">${renderSplit(c, true)}</div>`).join('')}</div>` : ''}
@@ -639,12 +641,13 @@ function renderRules() {
           ${note ? `<small class="fx-note">${note}</small>` : ''}
         </div>`).join('')}</div>` : ''}
     </section>`).join('') +
-    '<p class="zg-src">規則整理自倉頡輸入法的取碼原則；例字的字碼依你目前選的碼表（五代／三代）顯示。點例字可以查看完整拆法。</p>';
+    '</div>' + '<p class="zg-src">規則整理自倉頡輸入法的取碼原則；例字的字碼依你目前選的碼表（五代／三代）顯示。點例字可以查看完整拆法。</p>';
 }
 
 const CONFUSE = { a: 'bw', b: 'au', c: 'f', d: 'jq', e: 'k', f: 'c', g: 'jm', h: 'o', i: 'y', j: 'kt', k: 'je', l: 'n', m: 'g', n: 'sv', o: 'h', p: 'v', q: 'd', r: 'w', s: 'n', t: 'j', u: 'w', v: 'n', w: 'r', y: 'i' };
 const splitQuiz = {
-  cur: '', opts: [], answer: 0, chosen: -1, total: 0, ok: 0, streak: 0, recent: [],
+  cur: '', opts: [], answer: 0, chosen: -1, typed: '', answered: false, right: false, total: 0, ok: 0, streak: 0, recent: [],
+  mode() { return settings.splitMode === 'type' ? 'type' : 'choice'; },
   pool() {
     const s = settings.splitSet || 'common300';
     const list = s === 'hard' ? [...window.HARD_CHARS] : s === 'common' ? COMMON : COMMON.slice(0, 300);
@@ -670,29 +673,60 @@ const splitQuiz = {
     let c = pick(pool);
     for (let i = 0; i < 20 && this.recent.includes(c); i++) c = pick(pool);
     this.recent = [...this.recent, c].slice(-Math.min(30, Math.floor(pool.length / 2)));
-    Object.assign(this, { cur: c, chosen: -1 }, this.options(c));
+    Object.assign(this, { cur: c, chosen: -1, typed: '', answered: false, right: false }, this.options(c));
     this.render();
   },
-  choose(i) {
-    if (this.chosen >= 0 || !this.opts[i]) return;
-    this.chosen = i;
-    const right = i === this.answer;
+  finish(right) {
+    this.answered = true;
+    this.right = right;
     this.total++;
-    if (right) { this.ok++; this.streak++; XP.bonus(1); sfx('ok'); }
+    if (right) { this.ok++; this.streak++; XP.bonus(this.mode() === 'type' ? 2 : 1); sfx('ok'); }
     else { this.streak = 0; sfx('bad'); }
     this.render();
   },
+  choose(i) {
+    if (this.answered || !this.opts[i]) return;
+    this.chosen = i;
+    this.finish(i === this.answer);
+  },
+  // 自己輸入：不顯示有幾碼、不限制長度，按 Enter 才判斷
+  key(k) {
+    if (this.mode() !== 'type') return;
+    if (k === 'enter' || k === 'space') {
+      if (this.answered) this.next();
+      else if (this.typed) this.finish(codesOf(this.cur).includes(this.typed));
+      return;
+    }
+    if (this.answered) return;
+    if (k === 'escape') { this.finish(false); return; }
+    if (k === 'backspace') { this.typed = this.typed.slice(0, -1); this.render(); return; }
+    if (k.startsWith('bad:')) return;
+    if (/^[a-z]$/.test(k)) { this.typed += k; kb.flash(k, true); sfx('key'); this.render(); }
+  },
   render() {
+    const type = this.mode() === 'type';
+    const right = codesOf(this.cur)[0] || '';
     $('splitChar').textContent = this.cur;
-    $('splitOpts').innerHTML = this.opts.map((code, i) => {
-      let cls = '';
-      if (this.chosen >= 0) cls = i === this.answer ? ' right' : i === this.chosen ? ' wrong' : ' dim';
-      return `<button class="split-opt${cls}" data-opt="${i}"><kbd>${i + 1}</kbd><span>${[...code].map(l => RADICAL[l]).join(' ')}</span></button>`;
-    }).join('');
-    const done = this.chosen >= 0;
-    $('splitTeach').hidden = !done;
-    $('splitTeach').innerHTML = done ? `<div class="split-verdict ${this.chosen === this.answer ? 'ok' : 'bad'}">${this.chosen === this.answer ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(this.opts[this.answer])}<span class="code-alt">${this.opts[this.answer].toUpperCase()}</span></div>${renderSplit(this.cur)}` : '';
-    $('splitAsk').textContent = done ? '按 Enter 或空白鍵看下一個字' : '這個字由哪些字根組成？按 1–4 或點選答案';
+    $('splitOpts').hidden = type;
+    $('splitInput').hidden = !type;
+    if (type) {
+      const cls = this.answered ? (this.right ? ' right' : ' wrong') : '';
+      $('splitInput').className = 'split-input' + cls;
+      $('splitInput').innerHTML = this.typed
+        ? [...this.typed].map(l => `<span class="si-r">${RADICAL[l] || l}<small>${l.toUpperCase()}</small></span>`).join('') + (this.answered ? '' : '<span class="si-caret"></span>')
+        : `<span class="si-ph">${this.answered ? '（沒有作答）' : '直接按鍵盤打出字根，打完按 Enter'}</span><span class="si-caret"></span>`;
+    } else {
+      $('splitOpts').innerHTML = this.opts.map((code, i) => {
+        let cls = '';
+        if (this.answered) cls = i === this.answer ? ' right' : i === this.chosen ? ' wrong' : ' dim';
+        return `<button class="split-opt${cls}" data-opt="${i}"><kbd>${i + 1}</kbd><span>${[...code].map(l => RADICAL[l]).join(' ')}</span></button>`;
+      }).join('');
+    }
+    $('splitTeach').hidden = !this.answered;
+    $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${renderSplit(this.cur)}` : '';
+    $('splitAsk').textContent = this.answered ? '按 Enter 或空白鍵看下一個字'
+      : type ? '這個字由哪些字根組成？用鍵盤打出來（Backspace 刪除、Esc 看答案）' : '這個字由哪些字根組成？按 1–4 或點選答案';
+    $('splitNext').textContent = this.answered ? '下一個字 →' : '跳過 →';
     $('sTotal').textContent = this.total;
     $('sAcc').textContent = (this.total ? Math.round(this.ok / this.total * 100) : 100) + '%';
     $('sStreak').textContent = this.streak;
@@ -710,6 +744,27 @@ function renderZigen() {
       </div>`).join('')}</div>
     <p class="zg-src">資料整理自 hkcards 倉頡輸入法教學、gholk〈倉頡拆字取碼原理〉與維基百科；輔助字形在三代、五代之間有少數差異，例字的字碼依你目前選的碼表顯示。</p>`;
 }
+function ruleNavInit() {
+  const links = [...document.querySelectorAll('.rule-nav a')];
+  const mark = n => links.forEach(a => a.classList.toggle('on', a.dataset.rule === String(n)));
+  mark(1);
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById('rule-' + a.dataset.rule).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    mark(a.dataset.rule);
+  }));
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => {
+    const vis = es.filter(x => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (vis) mark(vis.target.id.slice(5));
+  }, { rootMargin: '-80px 0px -60% 0px' });
+  document.querySelectorAll('.rule-card').forEach(c => io.observe(c));
+}
+function splitKb() {
+  if (activeTab !== 'split') return;
+  $('keyboard').hidden = !!settings.blind || (settings.splitView || 'quiz') !== 'quiz' || splitQuiz.mode() !== 'type';
+  kb.setNext(null);
+}
 function splitView(v) {
   settings.splitView = v; saveSettings();
   segSelect('splitViewSeg', 'view', v);
@@ -717,8 +772,11 @@ function splitView(v) {
   $('splitTable').hidden = v !== 'table';
   $('splitRules').hidden = v !== 'rules';
   $('splitSet').hidden = v !== 'quiz';
+  $('splitModeSeg').hidden = v !== 'quiz';
+  document.querySelector('main').classList.toggle('wide', v !== 'quiz');
+  splitKb();
   if (v === 'table') renderZigen();
-  if (v === 'rules') renderRules();
+  if (v === 'rules') { renderRules(); ruleNavInit(); }
 }
 
 /* =========================================================
@@ -730,6 +788,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   $('keyboard').hidden = name === 'search' || name === 'me' || name === 'split' || !!settings.blind;
+  document.querySelector('main').classList.remove('wide');
   if (name === 'split') { if (!splitQuiz.cur) splitQuiz.next(); splitView(settings.splitView || 'quiz'); }
   if (name === 'me') XP.renderPanel();
   if (name === 'search') { kb.setNext(null); $('searchInput').focus(); }
@@ -756,6 +815,7 @@ function onInput(k) {
   if (activeTab === 'drill' || activeTab === 'test') XP.activity();
   if (activeTab === 'drill') drill.key(k);
   else if (activeTab === 'test') test.key(k);
+  else if (activeTab === 'split') splitQuiz.key(k);
 }
 
 document.addEventListener('keydown', e => {
@@ -765,9 +825,17 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (activeTab === 'split') { // 拆字練習：1–4 選答案，Enter／空白鍵下一題
     if (settings.splitView && settings.splitView !== 'quiz') return;
-    const d = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
-    if (d) { e.preventDefault(); splitQuiz.choose(+d[1] - 1); }
-    else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && splitQuiz.chosen >= 0) { e.preventDefault(); splitQuiz.next(); }
+    const isEnter = e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space';
+    if (splitQuiz.mode() === 'choice') {
+      const d = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+      if (d) { e.preventDefault(); splitQuiz.choose(+d[1] - 1); }
+      else if (isEnter && splitQuiz.answered) { e.preventDefault(); splitQuiz.next(); }
+      return;
+    }
+    $('imeWarn').hidden = e.key !== 'Process';
+    const m = /^Key([A-Z])$/.exec(e.code);
+    const k = m ? m[1].toLowerCase() : isEnter ? 'enter' : e.code === 'Backspace' ? 'backspace' : e.code === 'Escape' ? 'escape' : null;
+    if (k) { e.preventDefault(); splitQuiz.key(k); }
     return;
   }
   if (e.code === 'Tab' && activeTab === 'test') { // Tab：同一篇重來；Shift+Tab：換一篇
@@ -790,14 +858,40 @@ document.addEventListener('keydown', e => {
 });
 
 // 分頁
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { backTo = null; $('backBtn').hidden = true; switchTab(t.dataset.tab); }));
 $('xpChip').addEventListener('click', () => switchTab('me'));
 $('splitOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (b) { splitQuiz.choose(+b.dataset.opt); b.blur(); } });
 $('splitNext').addEventListener('click', e => { e.target.blur(); splitQuiz.next(); });
 $('splitViewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) splitView(b.dataset.view); });
 $('splitSet').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.splitSet = b.dataset.sset; saveSettings(); segSelect('splitSet', 'sset', b.dataset.sset); splitQuiz.recent = []; splitQuiz.next(); });
 segSelect('splitSet', 'sset', settings.splitSet || 'common300');
-['splitTable', 'splitRules'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; switchTab('search'); $('searchInput').value = b.dataset.look; doSearch(); }));
+$('splitModeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  settings.splitMode = b.dataset.mode; saveSettings(); b.blur();
+  segSelect('splitModeSeg', 'mode', b.dataset.mode);
+  splitKb(); splitQuiz.next();
+});
+segSelect('splitModeSeg', 'mode', splitQuiz.mode());
+// 從拆字規則／字根表點字去查詢時，記住原本的位置，讓「上一頁」（或瀏覽器的返回鍵）可以回去
+let backTo = null;
+function goBack() {
+  if (!backTo) return;
+  const b = backTo; backTo = null;
+  $('backBtn').hidden = true;
+  switchTab(b.tab);
+  if (b.tab === 'split') splitView(b.view);
+  requestAnimationFrame(() => window.scrollTo(0, b.y));
+}
+['splitTable', 'splitRules'].forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('[data-look]'); if (!b) return;
+  backTo = { tab: activeTab, view: settings.splitView, y: window.scrollY };
+  try { history.pushState({ look: b.dataset.look }, ''); } catch { /* 忽略 */ }
+  switchTab('search'); $('searchInput').value = b.dataset.look; doSearch();
+  $('backBtn').hidden = false;
+  window.scrollTo(0, 0);
+}));
+$('backBtn').addEventListener('click', () => { if (history.state && history.state.look) history.back(); else goBack(); });
+window.addEventListener('popstate', () => goBack());
 
 // 鍵盤字母開關
 $('optLetters').checked = settings.letters;

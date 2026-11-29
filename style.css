@@ -723,3 +723,46 @@ a.btn.primary { color: #fff; }
 .split-opt span { white-space: nowrap; letter-spacing: .04em; font-size: 18px; overflow: hidden; text-overflow: clip; }
 @media (max-width: 1100px) { .tab { font-size: 14px; padding: 8px 7px; } .topbar { gap: 10px; } #xpChipName { display: none; } }
 .zg-shape.long { font-family: var(--font); font-size: 13px; color: var(--text); }
+
+/* 拆字規則：寬版面、左側目錄、範例排成一列 */
+main.wide { max-width: 1320px; }
+#splitRules:not([hidden]) { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: start; }
+#splitRules > .zg-src { grid-column: 2; }
+.rule-nav { position: sticky; top: 16px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 8px; }
+.rule-nav b { font-size: 12px; color: var(--muted); padding: 0 8px 6px; }
+.rule-nav a { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.4; }
+.rule-nav a span { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 11px; display: grid; place-items: center; }
+.rule-nav a:hover { background: var(--surface-2); }
+.rule-nav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.rule-nav a.on span { background: var(--accent); color: #fff; }
+.rule-card { scroll-margin-top: 16px; }
+.rule-demos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rule-demo .sp-eq { flex-wrap: nowrap; gap: 6px; }
+.rule-demo .sp-op { font-size: 20px; }
+.rule-demo .sp-r { min-width: 22px; padding: 2px 3px 1px; font-size: 15px; }
+.rule-demo .sp-rads { gap: 2px; }
+.rule-demo .sp-box { width: 46px; height: 46px; font-size: 28px; }
+.rule-demo .sp-whole { width: 52px; height: 52px; font-size: 32px; }
+@media (max-width: 1000px) {
+  #splitRules:not([hidden]) { grid-template-columns: 1fr; }
+  #splitRules > .zg-src { grid-column: 1; }
+  .rule-nav { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .rule-nav b { grid-column: 1 / -1; }
+  .rule-demos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
+
+/* 拆字練習：自己輸入 */
+.split-input { min-height: 64px; width: 100%; max-width: 520px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); }
+.split-input[hidden] { display: none; }
+.split-input.right { border-color: var(--ok); background: var(--ok-soft); }
+.split-input.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.si-r { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; padding: 4px 6px 2px; border-radius: 8px; background: var(--surface-2); font-size: 22px; font-weight: 600; line-height: 1.1; }
+.si-r small { font-size: 10px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.si-ph { color: var(--muted); font-size: 14px; }
+.si-caret { width: 2px; height: 28px; background: var(--accent); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+#splitModeSeg[hidden] { display: none; }
+
+/* 上一頁 */
+.back-btn { margin-bottom: 12px; }
+.back-btn[hidden] { display: none; }
