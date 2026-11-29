@@ -867,3 +867,10 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 720px) { .keyboard:empty { min-height: 207px; } }
 #drillQueue:empty { min-height: 51px; }
 .search-hist { margin: 0 0 16px; }
+
+/* 拆字分頁：導覽列固定在原本（第一頁）的位置；只有規則、字根表、筆記本的內容往兩邊展開 */
+#splitRules, #splitTable, #splitBook {
+  --ww: min(1288px, calc(100vw - 48px));
+  width: var(--ww);
+  margin-left: calc((100% - var(--ww)) / 2);
+}

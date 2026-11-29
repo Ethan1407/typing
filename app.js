@@ -866,7 +866,6 @@ function splitView(v) {
   if (v === 'book') renderBook();
   $('splitSet').hidden = v !== 'quiz';
   $('splitModeSeg').hidden = v !== 'quiz';
-  document.querySelector('main').classList.add('wide');
   splitKb();
   if (v === 'table') renderZigen();
   if (v === 'rules') { renderRules(); ruleNavInit(); }
