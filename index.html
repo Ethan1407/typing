@@ -18,8 +18,12 @@
   <meta property="og:locale" content="zh_TW">
   <meta name="twitter:card" content="summary_large_image">
   <!-- 結構化資料：告訴搜尋引擎這是免費的線上學習工具 -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "倉頡打字練習", "alternateName": ["倉頡練習", "倉頡輸入法練習"], "url": "https://typing-rosy-two.vercel.app/"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "倉頡打字練習", "alternateName": "倉頡練習", "url": "https://typing-rosy-two.vercel.app/", "description": "免費線上倉頡輸入法練習網站：單字練習、限時文章打字測驗、用注音查倉頡碼與相似字，支援倉頡五代和三代。螢幕鍵盤只顯示倉頡字根，還有經驗值、每日目標和弱字分析，讓你從零開始學會倉頡。", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "inLanguage": "zh-Hant", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TWD"}, "image": "https://typing-rosy-two.vercel.app/icons/og-image.png", "featureList": ["倉頡單字練習（字根、常用字、難拆字、弱字）", "限時文章打字測驗與成績紀錄", "注音查倉頡碼與相似字比較", "倉頡五代／三代切換"]}</script>
   <!-- 網站圖示 -->
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/icons/favicon-96.png" sizes="96x96" type="image/png">
+  <link rel="icon" href="/icons/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png">
@@ -34,7 +38,7 @@
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" data-nosnippet>
     <h1 class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></h1>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="drill">單字練習</button>
@@ -76,7 +80,7 @@
 
   <div id="imeWarn" class="ime-warn" hidden>偵測到中文輸入法，請先切換成英文輸入（通常按 Shift 或 Ctrl+Space）再練習。</div>
 
-  <main>
+  <main data-nosnippet>
     <!-- ========== 單字練習 ========== -->
     <section id="tab-drill" class="panel active">
       <div class="toolbar">
@@ -265,7 +269,7 @@
     </ol>
   </section>
 
-  <footer class="foot">
+  <footer class="foot" data-nosnippet>
     <div class="foot-inner">
       <p class="foot-cj"><span class="foot-tag">碼表</span><span id="footNote"></span></p>
       <p class="foot-privacy"><span class="foot-tag">隱私</span><span>練習紀錄、經驗值和設定只存在你自己的瀏覽器，不會上傳到任何伺服器。網站只用 Vercel Web Analytics 收集匿名瀏覽統計（瀏覽次數、國家、裝置類型），不使用 cookie，也不會追蹤或辨識個人。</span></p>
@@ -283,10 +287,10 @@
   <script src="data/cangjie-dict.js"></script>
   <script src="data/cangjie3-dict.js"></script>
   <script src="data/texts.js"></script>
-  <div class="lv-toast" id="lvToast" hidden></div>
+  <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 成長之路：查看已解鎖的造型 -->
-  <div class="stage-view" id="stageView" hidden>
+  <div class="stage-view" id="stageView" data-nosnippet hidden>
     <div class="stage-card" role="dialog" aria-label="查看造型">
       <button class="stage-close" id="stageClose" aria-label="關閉">✕</button>
       <div id="stageBody"></div>
