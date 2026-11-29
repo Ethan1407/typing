@@ -887,3 +887,82 @@ html { scrollbar-gutter: stable; }
 .brand-title { margin: 0; font-size: 18px; font-weight: 700; }
 .install-btn { width: 100%; justify-content: center; }
 .zi-note a { color: var(--accent); }
+
+/* 練習報表 */
+#meReport { margin-top: 14px; }
+.rep-bar { fill: var(--accent); opacity: .85; }
+.rep-bar:hover { opacity: 1; }
+.rep-lens { display: grid; gap: 8px; margin-top: 6px; }
+.rep-len { display: grid; grid-template-columns: 64px 1fr 120px; grid-template-rows: auto auto; gap: 2px 12px; align-items: center; font-size: 14px; }
+.rl-name { font-weight: 600; grid-row: span 2; }
+.rl-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.rl-track i { display: block; height: 100%; background: var(--muted); border-radius: 999px; }
+.rep-len.worst .rl-track i { background: var(--bad); }
+.rep-len.worst .rl-name, .rep-len.worst .rl-val b { color: var(--bad); }
+.rl-val { font-size: 13px; text-align: right; }
+.rl-sub { grid-column: 2 / 4; font-size: 12px; color: var(--muted); }
+.rep-tip { margin: 12px 0 0; font-size: 14px; background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; }
+/* 字碼表 */
+.code-table-card .ct-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 12px; }
+.ct-head h4 { margin: 0 0 4px; }
+.ct-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.ct-item { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+.ct-item:hover { border-color: var(--accent); }
+.ct-item b { grid-row: span 3; font-family: var(--serif); font-size: 30px; font-weight: 400; }
+.ct-item span { font-weight: 700; font-size: 14px; font-family: ui-monospace, Consolas, monospace; }
+.ct-item small { font-size: 12px; color: var(--muted); }
+.ct-item em { font-style: normal; font-size: 11px; color: var(--accent); }
+.rev-title { margin: 0 0 8px; }
+
+/* 難度選單 */
+.level-select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); }
+
+/* 14 天學習路線 */
+.course-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.course-head h2 { margin: 0 0 4px; font-size: 22px; }
+.course-head p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 620px; }
+.course-prog { min-width: 180px; font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+.course-prog b { font-size: 24px; color: var(--accent); }
+.course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.course-day { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.course-day.current { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.course-day.done { opacity: .72; }
+.cd-head { display: flex; gap: 12px; align-items: center; }
+.cd-no { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--surface-2); color: var(--muted); }
+.course-day.current .cd-no { background: var(--accent); color: #fff; }
+.course-day.done .cd-no { background: var(--ok); color: #fff; }
+.cd-head small { font-size: 12px; color: var(--muted); }
+.cd-head h3 { margin: 2px 0 0; font-size: 16px; }
+.cd-goal { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.cd-tasks { display: flex; flex-direction: column; gap: 6px; }
+.cd-tasks .btn { justify-content: space-between; text-align: left; }
+.cd-done { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: auto; cursor: pointer; }
+
+/* 常駐字根表：寬螢幕放在右側，窄螢幕放在鍵盤下方 */
+.zg-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 14px auto 0; max-width: 860px; }
+.zg-panel[hidden] { display: none; }
+.zp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.zp-head b { font-size: 14px; }
+.zp-close { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+.zp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.zp-row { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 2px 0; }
+.zp-row > b { font-family: var(--serif); font-size: 17px; width: 20px; text-align: center; }
+.zp-key { flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; font-family: ui-monospace, Consolas, monospace; }
+.zp-aux { color: var(--muted); font-family: var(--serif); font-size: 14px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zp-note { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+.zp-note div { display: flex; align-items: center; gap: 6px; }
+.zp-note b { font-family: var(--serif); font-size: 15px; color: var(--text); }
+@media (min-width: 1440px) {
+  .zg-panel { position: fixed; right: 16px; top: calc(var(--hdr-h, 72px) + 16px); width: calc((100vw - 980px) / 2 - 32px); max-width: 260px; margin: 0; max-height: calc(100vh - var(--hdr-h, 72px) - 32px); overflow: auto; z-index: 20; }
+  .zp-list { grid-template-columns: 1fr; }
+}
+
+/* 字形分色 */
+.cg { display: inline-grid; place-items: center; width: 1em; height: 1em; line-height: 1; }
+.cg-svg { width: 1em; height: 1em; display: block; }
+.slot[data-pc] { color: var(--pc); border-color: var(--pc); }
+.slot.done[data-pc] { background: var(--pc); color: #fff; border-color: var(--pc); }
+.slot.done[data-pc] small { color: rgba(255,255,255,.85); }
+.sp-part[data-pc] .sp-box { border-color: var(--pc); color: var(--pc); }
+.sp-part[data-pc] .sp-r.on { color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); }

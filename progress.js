@@ -38,6 +38,7 @@
     goal: 100,     // 每日目標（打對的字數）
     charStats: {}, // 每個字的紀錄 { 字: [練習次數, 錯誤次數, 累計毫秒] }
     splitBook: {}, // 拆字筆記本（拆錯自動加入，也可以手動加入） { 字: [拆錯次數, 連續答對次數, 最後拆錯的時間] }
+    course: {},    // 14 天學習路線：{ 第幾天: 完成時間 }
   });
   /* ---------- 存檔：網站更新時，絕對不能讓使用者的資料不見 ----------
    * 之後修改這個網站時請遵守：
@@ -212,6 +213,7 @@
   }
 
   function renderPanel() {
+    renderReport();
     const p = progress(data.xp), th = theme();
     $('treeBig').innerHTML = th.draw(p.L, 320);
     setTier($('treeBig'), p.tier);
@@ -467,6 +469,8 @@
       if (e[1] >= 3) { delete data.splitBook[ch]; saveNow(); return true; }
       saveNow(); return false;
     },
+    courseDone(day, done) { if (done) data.course[day] = Date.now(); else delete data.course[day]; saveNow(); },
+    courseState: () => ({ ...data.course }),
     bookAdd(ch) { if (!data.splitBook[ch]) { data.splitBook[ch] = [0, 0, Date.now()]; saveNow(); } },
     bookRemove(ch) { delete data.splitBook[ch]; saveNow(); },
     bookHas: ch => !!data.splitBook[ch],
@@ -496,6 +500,74 @@
 
   /* ---------- 測驗成績紀錄（顯示在文章測驗分頁） ---------- */
   let histFilter = 'all';
+  /* ---------- 練習報表：7 天／30 天趨勢、字碼長度分析 ---------- */
+  let reportRange = 7;
+  function renderReport() {
+    const box = $('meReport');
+    if (!box) return;
+    const days = [];
+    for (let i = reportRange - 1; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = dayKey(d), v = data.days[k] || {};
+      days.push({ k, label: `${d.getMonth() + 1}/${d.getDate()}`, chars: v.chars || 0, total: v.total || 0, sec: v.sec || 0 });
+    }
+    const sumChars = days.reduce((a, d) => a + d.chars, 0), sumTotal = days.reduce((a, d) => a + d.total, 0), sumSec = days.reduce((a, d) => a + d.sec, 0);
+    const active = days.filter(d => d.total > 0).length;
+    const W = Math.max(280, (box.clientWidth || 860) - 36), H = 150, pl = 38, pr = 10, pt = 10, pb = 24;
+    const every = reportRange > 10 ? 5 : 1;
+    const xAt = i => pl + (i + 0.5) * (W - pl - pr) / days.length;
+    const axisX = days.map((d, i) => (i % every === 0 || i === days.length - 1) ? `<text class="chart-axis" x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${d.label}</text>` : '').join('');
+    // 每日打對字數（長條）
+    const maxC = Math.max(10, ...days.map(d => d.chars));
+    const stepC = [5, 10, 20, 50, 100, 200, 500, 1000].find(v => maxC / v <= 4) || 1000, yMaxC = Math.ceil(maxC / stepC) * stepC;
+    const yC = v => pt + (1 - v / yMaxC) * (H - pt - pb);
+    let gC = '';
+    for (let v = 0; v <= yMaxC; v += stepC) gC += `<line class="chart-grid" x1="${pl}" x2="${W - pr}" y1="${yC(v).toFixed(1)}" y2="${yC(v).toFixed(1)}"/><text class="chart-axis" x="${pl - 6}" y="${(yC(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`;
+    const bw = Math.max(3, Math.min(26, (W - pl - pr) / days.length - 4));
+    const bars = days.map((d, i) => d.chars ? `<rect class="rep-bar" x="${(xAt(i) - bw / 2).toFixed(1)}" y="${yC(d.chars).toFixed(1)}" width="${bw.toFixed(1)}" height="${(yC(0) - yC(d.chars)).toFixed(1)}" rx="3"><title>${d.label}：打對 ${d.chars} 字，練習 ${Math.round(d.sec / 60)} 分鐘</title></rect>` : '').join('');
+    // 每日正確率（折線，只畫有練習的日子）
+    const yA = v => pt + (1 - v / 100) * (H - pt - pb);
+    let gA = '';
+    for (const v of [0, 50, 100]) gA += `<line class="chart-grid" x1="${pl}" x2="${W - pr}" y1="${yA(v).toFixed(1)}" y2="${yA(v).toFixed(1)}"/><text class="chart-axis" x="${pl - 6}" y="${(yA(v) + 4).toFixed(1)}" text-anchor="end">${v}%</text>`;
+    const accPts = days.map((d, i) => d.total ? [xAt(i), yA(d.chars / d.total * 100), d] : null).filter(Boolean);
+    const accLine = accPts.length > 1 ? `<path class="chart-line" d="M${accPts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}"/>` : '';
+    const accDots = accPts.map(([x, y, d]) => `<circle class="chart-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"><title>${d.label}：正確率 ${(d.chars / d.total * 100).toFixed(1)}%（${d.chars}/${d.total}）</title></circle>`).join('');
+    // 字碼長度分析（依目前碼表）
+    const lenOf = window.codeLenOf || (() => 0);
+    const byLen = {};
+    for (const [ch, [att, err, ms]] of Object.entries(data.charStats)) {
+      const L = lenOf(ch); if (!L) continue;
+      const b = byLen[L] || (byLen[L] = { att: 0, err: 0, ms: 0, n: 0 });
+      b.att += att; b.err += err; b.ms += ms; b.n++;
+    }
+    const lens = [1, 2, 3, 4, 5].filter(L => byLen[L] && byLen[L].att >= 5);
+    const worst = lens.length ? lens.reduce((a, L) => (byLen[L].err / byLen[L].att > byLen[a].err / byLen[a].att ? L : a), lens[0]) : 0;
+    const NAME = ['', '一碼字', '二碼字', '三碼字', '四碼字', '五碼字'];
+    const maxErr = Math.max(0.01, ...lens.map(L => byLen[L].err / byLen[L].att));
+    const lenRows = lens.map(L => {
+      const b = byLen[L], r = b.err / b.att;
+      return `<div class="rep-len${L === worst ? ' worst' : ''}"><span class="rl-name">${NAME[L]}</span>
+        <span class="rl-track"><i style="width:${(r / maxErr * 100).toFixed(1)}%"></i></span>
+        <span class="rl-val">錯誤率 <b>${(r * 100).toFixed(1)}%</b></span><span class="rl-sub">${b.att} 次・平均 ${(b.ms / b.att / 1000).toFixed(1)} 秒</span></div>`;
+    }).join('');
+    const seg = [7, 30].map(v => `<button data-rr="${v}" class="${reportRange === v ? 'on' : ''}">${v} 天</button>`).join('');
+    box.innerHTML = `<div class="history-head"><h3>練習報表</h3><div class="seg">${seg}</div></div>
+      <div class="history-sum">
+        <div><b>${sumChars.toLocaleString()}</b><small>打對的字</small></div>
+        <div><b>${sumTotal ? (sumChars / sumTotal * 100).toFixed(1) + '%' : '—'}</b><small>平均正確率</small></div>
+        <div><b>${Math.round(sumSec / 60)}</b><small>練習分鐘</small></div>
+        <div><b>${active} / ${reportRange}</b><small>有練習的天數</small></div>
+      </div>
+      <p class="chart-title">每天打對的字數</p>
+      <div class="chart-box"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="每天打對的字數">${gC}${bars}${axisX}</svg></div>
+      <p class="chart-title">每天的正確率</p>
+      <div class="chart-box"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="每天的正確率">${gA}${accLine}${accDots}${axisX}</svg></div>
+      <p class="chart-title">字碼長度分析（全部紀錄）</p>
+      ${lens.length ? `<div class="rep-lens">${lenRows}</div>${worst ? `<p class="rep-tip">💡 你在<b>${NAME[worst]}</b>的錯誤率最高，可以多練「常用 850 字」或「弱字」裡的${NAME[worst]}。</p>` : ''}`
+        : '<p class="empty">再多練習一些字，這裡就會分析你在幾碼字最容易打錯。</p>'}`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-rr]'); if (b) { reportRange = +b.dataset.rr; renderReport(); } });
+
   function renderHistory() {
     const box = $('testHistory');
     const chrono = data.tests.slice().reverse(); // 由舊到新

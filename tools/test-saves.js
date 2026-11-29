@@ -21,8 +21,8 @@ const OLD_V1 = { xp: 1234, chars: 300, total: 320, sec: 50, best: 42, coins: 77,
   tests: [{ ts: 1, min: 1, speed: 20, acc: 95 }], days: { '2026-11-01': { chars: 10, total: 12, sec: 30 } } };
 const CURRENT = { schema: 2, xp: 50000, chars: 9000, total: 9500, sec: 7200, best: 80, coins: 3000, owned: ['tree', 'bike', 'planet'],
   theme: 'planet', tests: [], days: {}, trophies: [{ theme: 'tree', date: '2026-11-20' }], goal: 150,
-  charStats: { 倉: [5, 1, 4000] }, splitBook: { 讀: [2, 1, 111], 明: [0, 0, 222] }, futureField: { keep: 'me' } };
-const SETTINGS = { cj: '3', set: 'hard', drillHint: false, drillKbHint: true, splitMode: 'type', splitView: 'rules',
+  charStats: { 倉: [5, 1, 4000] }, splitBook: { 讀: [2, 1, 111], 明: [0, 0, 222] }, course: { 1: 111, 2: 222 }, futureField: { keep: 'me' } };
+const SETTINGS = { cj: '3', set: 'hard', drillHint: false, drillKbHint: true, splitMode: 'type', splitView: 'rules', scheme: 'mix', level: 'mid', testCustom: '自訂文章內容', zgPanel: true,
   searchHist: ['讀', '倉'], futureSetting: 123 };
 
 const scenarios = [
@@ -42,9 +42,10 @@ const scenarios = [
       if (d.xp < 50000) e.push('經驗變少'); if (d.coins < 3000) e.push('金幣變少');
       if (!d.splitBook || !d.splitBook['讀'] || !d.splitBook['明']) e.push('筆記本內容不見了');
       if (!d.charStats || !d.charStats['倉']) e.push('單字紀錄不見了');
+      if (!d.course || !d.course['1'] || !d.course['2']) e.push('課程進度不見了');
       if (!d.futureField || d.futureField.keep !== 'me') e.push('未來版本的欄位被刪掉');
       if (!d.owned.includes('planet') || d.theme !== 'planet') e.push('主題不見了');
-      if (s.cj !== '3') e.push('三代設定被改掉'); if (s.futureSetting !== 123) e.push('未來版本的設定被刪掉');
+      if (s.cj !== '3') e.push('三代設定被改掉'); if (s.scheme !== 'mix' || s.level !== 'mid' || s.testCustom !== '自訂文章內容') e.push('輸入法／難度／自訂文章設定被改掉'); if (s.futureSetting !== 123) e.push('未來版本的設定被刪掉');
       if (JSON.stringify(s.searchHist.slice(-2)) !== JSON.stringify(['讀', '倉'])) e.push('查詢紀錄不見了'); e;`,
     act: `XP.record(true, 3); XP.bonus(1); XP.bookMiss('力'); saveSettings();`,
   },

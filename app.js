@@ -82,6 +82,16 @@ const rank = ch => COMMON_RANK.has(ch) ? COMMON_RANK.get(ch)
   : 10000 + (ch.codePointAt(0) >= 0x4e00 ? 0 : 50000) + ch.codePointAt(0) / 1e6;
 
 const codesOf = ch => DICT.get(ch) || [];
+// 速成（簡易）：取完整倉頡碼的第一碼和最後一碼；以 X（難）開頭的另一種打法不算
+const scOf = ch => {
+  const all = codesOf(ch), main = all.filter(c => c[0] !== 'x');
+  return [...new Set((main.length ? main : all).map(c => c.length > 1 ? c[0] + c.at(-1) : c))];
+};
+window.codeLenOf = ch => (codesOf(ch)[0] || '').length; // 練習報表用
+const scheme = () => (settings.scheme === 'sc' || settings.scheme === 'mix' ? settings.scheme : 'cj');
+const SCHEME_NAME = { cj: '倉頡', sc: '速成', mix: '混合' };
+// 文章測驗接受的碼：倉頡＝完整碼；速成＝速成碼；混合＝兩種都可以
+const testCodes = ch => scheme() === 'cj' ? codesOf(ch) : scheme() === 'sc' ? scOf(ch) : [...new Set([...scOf(ch), ...codesOf(ch)])];
 const toRadicals = code => [...code].map(l => RADICAL[l] || l).join(''); // 按到標點等非字根鍵時直接顯示該符號
 const RADICAL_KEY = Object.fromEntries(Object.entries(RADICAL).map(([l, r]) => [r, l])); // 字根 → 按鍵
 const $ = id => document.getElementById(id);
@@ -93,7 +103,7 @@ function shuffle(a) {
   return a;
 }
 // 在多個字碼中，挑出跟目前已輸入部分相符的那一個（沒有就用第一個）
-const codeFor = (ch, buf) => codesOf(ch).find(c => c.startsWith(buf)) || codesOf(ch)[0] || '';
+const codeFor = (ch, buf) => testCodes(ch).find(c => c.startsWith(buf)) || testCodes(ch)[0] || '';
 
 /* =========================================================
  * 螢幕鍵盤
@@ -184,8 +194,8 @@ const drill = {
   pool() {
     switch (settings.set) {
       case 'radical': return [...window.RADICAL_CHARS];
-      case 'common300': return COMMON.slice(0, 300);
-      case 'common': return COMMON;
+      case 'common300': return byLevel(COMMON.slice(0, 300));
+      case 'common': return byLevel(COMMON);
       case 'custom': {
         const list = [...new Set([...settings.custom])].filter(c => DICT.has(c));
         return list.length ? list : COMMON.slice(0, 300);
@@ -217,27 +227,33 @@ const drill = {
     this.fill();
     this.cur = this.queue.shift();
     this.fill();
-    Object.assign(this, { buf: '', charErr: 0, revealed: false, t0: 0, lock: false });
+    Object.assign(this, { buf: '', charErr: 0, revealed: false, t0: 0, lock: false, mixFull: false });
     $('drillChar').classList.remove('ok');
     this.render();
   },
   // 這個字可以接受的字碼：字根練習時，每個字根就是一個按鍵（包含 難=X、重=Z）
   codes(ch = this.cur) {
-    return settings.set === 'radical' && RADICAL_KEY[ch] ? [RADICAL_KEY[ch]] : codesOf(ch);
+    if (settings.set === 'radical' && RADICAL_KEY[ch]) return [RADICAL_KEY[ch]];
+    // 混合模式：先打速成碼，打錯之後改成完整倉頡碼
+    if (scheme() === 'sc' || (scheme() === 'mix' && !this.mixFull)) return scOf(ch);
+    return codesOf(ch);
   },
   render() {
-    $('drillChar').textContent = this.cur;
+    $('drillChar').innerHTML = settings.colorGlyph && settings.set !== 'radical' ? cgSpan(this.cur) : this.cur;
+    hydrateColorGlyphs($('drillChar'));
     $('drillQueue').innerHTML = this.queue.slice(0, 6).map(c => `<span>${c}</span>`).join('');
     const code = this.codes().find(c => c.startsWith(this.buf)) || this.codes()[0] || '';
     const special = settings.set === 'radical' && { '難': '「難」（X）是難字鍵：用在一些特別難拆、或要和同碼字區分的字前面', '重': '「重」（Z）是重碼／符號鍵：用來打標點符號和特殊符號' }[this.cur];
-    $('drillMsg').innerHTML = special || DRILL_MSG;
+    $('drillMsg').innerHTML = special || (this.mixFull ? '速成碼打錯了，改用<b>完整倉頡碼</b>打打看' : scheme() === 'sc' ? '速成：只要打倉頡碼的<b>第一碼和最後一碼</b>' : scheme() === 'mix' ? '混合模式：先試<b>速成碼</b>（第一碼＋最後一碼），打錯會改成完整倉頡碼' : DRILL_MSG);
     const showAll = settings.drillHint || this.revealed;
     let html = '';
+    const cc = settings.set !== 'radical' && code === codesOf(this.cur)[0] ? codeColors(this.cur, code) : null; // 字形分色：格子用部件的顏色
     for (let i = 0; i < code.length; i++) {
       const l = code[i];
-      if (i < this.buf.length) html += `<div class="slot done">${RADICAL[l]}<small>${l}</small></div>`;
+      const pc = cc ? ` style="--pc:${cc[i]}" data-pc` : '';
+      if (i < this.buf.length) html += `<div class="slot done"${pc}>${RADICAL[l]}<small>${l}</small></div>`;
       else if (showAll || i < this.buf.length + (this.charErr >= 2 ? 1 : 0))
-        html += `<div class="slot hint${i === this.buf.length ? ' next' : ''}">${RADICAL[l]}</div>`;
+        html += `<div class="slot hint${i === this.buf.length ? ' next' : ''}"${pc}>${RADICAL[l]}</div>`;
       else html += `<div class="slot${i === this.buf.length ? ' next' : ''}"></div>`;
     }
     $('drillSlots').innerHTML = html;
@@ -288,6 +304,10 @@ const drill = {
       this.charErr++;
       this.streak = 0;
       kb.flash(k, false);
+      if (scheme() === 'mix' && !this.mixFull && settings.set !== 'radical') {
+        // 混合模式：速成打錯，改用完整倉頡碼，並把字碼提示打開
+        this.mixFull = true; this.buf = ''; this.revealed = true;
+      }
       const el = $('drillChar');
       el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
     }
@@ -303,7 +323,10 @@ const test = {
 
   generate() {
     let text = '';
-    if (settings.src === 'passage') {
+    const custom = (settings.testCustom || '').trim();
+    if (settings.src === 'custom' && [...custom].some(c => DICT.has(c))) {
+      text = custom.replace(/\s+/g, ''); // 自訂文章：照原文順序，不打亂
+    } else if (settings.src === 'passage' || settings.src === 'custom') {
       while (text.length < 700) text += shuffle(window.PASSAGES).join('');
     } else {
       const pool = COMMON.slice(0, 500);
@@ -380,7 +403,7 @@ const test = {
       const okLen = code.startsWith(this.buf) ? this.buf.length : 0;
       const caps = [...code].map((l, i) =>
         `<span class="hint-cap${i < okLen ? ' done' : i === okLen ? ' next' : ''}">${RADICAL[l]}<small>${l}</small></span>`).join('');
-      const alt = codesOf(it.ch).length > 1 ? `<span class="hint-alt">另有：${codesOf(it.ch).filter(c => c !== code).map(toRadicals).join('、')}</span>` : '';
+      const alt = testCodes(it.ch).length > 1 ? `<span class="hint-alt">另有：${testCodes(it.ch).filter(c => c !== code).map(toRadicals).join('、')}</span>` : '';
       $('testHintText').innerHTML = `<span class="hint-char">${it.ch}</span>${caps}${alt}`;
       kb.setNext(code.startsWith(this.buf) ? (code[this.buf.length] || ' ') : null);
     } else {
@@ -411,7 +434,7 @@ const test = {
       kb.flash(' ');
       const it = this.items[this.pos];
       it.typed = this.buf;
-      it.ok = codesOf(it.ch).includes(this.buf);
+      it.ok = testCodes(it.ch).includes(this.buf);
       if (settings.testHint) this.usedHint = true;
       if (!it.recorded) { // 只算第一次送出，倒回去重打不重複計分
         it.recorded = true;
@@ -421,7 +444,7 @@ const test = {
         this.lastCommit = now;
       }
       this.spans[this.pos].className = it.ok ? 'ok' : 'bad';
-      this.spans[this.pos].title = it.ok ? '' : `你打：${toRadicals(this.buf)}　正確：${codesOf(it.ch).map(toRadicals).join(' / ')}`;
+      this.spans[this.pos].title = it.ok ? '' : `你打：${toRadicals(this.buf)}　正確：${testCodes(it.ch).map(toRadicals).join(' / ')}`;
       this.buf = '';
       this.pos++;
       this.skipPunct(1);
@@ -452,7 +475,7 @@ const test = {
     for (const it of this.items) if (it.typed !== null && !it.ok && !wrong.has(it.ch)) wrong.set(it.ch, it.typed);
     const wrongHtml = [...wrong].map(([ch, typed]) => `
       <div class="wrong-item"><span class="wc">${ch}</span>
-        <span><span class="yours">${toRadicals(typed)}</span><br><span class="right">${codesOf(ch).map(toRadicals).join(' / ')}</span></span>
+        <span><span class="yours">${toRadicals(typed)}</span><br><span class="right">${testCodes(ch).map(toRadicals).join(' / ')}</span></span>
       </div>`).join('');
     const m = Math.floor(s.sec / 60), sec = Math.round(s.sec % 60);
     $('testResult').innerHTML = `
@@ -553,12 +576,13 @@ function renderCard(ch) {
   return `
     <div class="card">
       <div class="card-head">
-        <div class="big-char">${ch}</div>
+        <div class="big-char">${cgSpan(ch)}</div>
         <div>
           ${codes.map((c, i) => `<div class="code-line">${keycaps(c)}<span class="code-alt">${i ? '另一種打法 · ' : ''}${c.toUpperCase()}</span></div>`).join('')}
-          <div class="code-alt" style="margin:8px 0 0">字根：${codes.map(toRadicals).join(' ／ ')}</div>
+          <div class="code-alt" style="margin:8px 0 0">字根：${codes.map(toRadicals).join(' ／ ')}　·　速成：<b>${scOf(ch).map(c => c.toUpperCase() + '（' + toRadicals(c) + '）').join(' ／ ')}</b></div>
         </div>
-        <div class="card-actions"><button class="btn" data-drill="${ch}">加入自訂練習</button></div>
+        <div class="card-actions"><button class="btn" data-drill="${ch}">加入自訂練習</button>${XP.bookHas(ch)
+          ? `<button class="btn" disabled>✓ 在拆字筆記本</button>` : `<button class="btn" data-book-add="${ch}">📒 加入拆字筆記本</button>`}</div>
       </div>
       <div class="sim-group"><h4>怎麼拆</h4>${renderSplit(ch)}</div>
       ${group('同碼字', sim.same, '打一樣的碼，要選字')}
@@ -587,28 +611,55 @@ function showLastSearch() {
   doSearch(true);
   $('searchInput').select();
 }
+// 反查卡片：這個字碼打出哪些字、再多打一碼有哪些字
+function reverseCard(code, title) {
+  const exact = (CODE2CH.get(code) || []).slice().sort((a, b) => rank(a) - rank(b));
+  const more = [];
+  for (const l of 'abcdefghijklmnopqrstuvwxy') for (const c of CODE2CH.get(code + l) || []) more.push([c, code + l]);
+  more.sort((a, b) => rank(a[0]) - rank(b[0]));
+  const scHits = code.length === 2 ? COMMON.filter(c => scOf(c).includes(code)).slice(0, 40) : [];
+  return `<div class="card">
+    ${title ? `<h4 class="rev-title">${title}</h4>` : ''}
+    <div class="code-line">${keycaps(code)}<span class="code-alt">${code.toUpperCase()}</span></div>
+    <div class="sim-group"><h4>這個字碼打出的字</h4><div class="sim-list">${exact.length ? exact.map(c => simItem(c, code)).join('') : '<span class="code-alt">沒有字</span>'}</div></div>
+    ${scHits.length ? `<div class="sim-group"><h4>速成打 ${code.toUpperCase()} 的常用字</h4><div class="sim-list">${scHits.map(c => simItem(c, codesOf(c)[0])).join('')}</div></div>` : ''}
+    ${more.length ? `<div class="sim-group"><h4>再多打一碼</h4><div class="sim-list">${more.slice(0, 30).map(([c, cc]) => simItem(c, cc)).join('')}</div></div>` : ''}
+  </div>`;
+}
+// 整段文字的字碼表
+let lastTableText = '';
+function codeTable(text) {
+  lastTableText = text;
+  const seen = new Set(), rows = [];
+  for (const c of text) if (DICT.has(c) && !seen.has(c)) { seen.add(c); rows.push(c); }
+  const shown = rows.slice(0, 3000);
+  return `<div class="card code-table-card">
+    <div class="ct-head"><div><h4>整段文字的倉頡碼</h4><p class="code-alt">共 ${[...text].filter(c => DICT.has(c)).length} 個字、${rows.length} 個不同的字${rows.length > shown.length ? `（只列出前 ${shown.length} 個）` : ''}。點字可以看拆法。</p></div>
+      <div class="ct-actions">
+        <button class="btn primary" id="ctTest">拿這段文字做文章測驗</button>
+        <button class="btn" id="ctDrill">全部加入自訂練習</button>
+        <button class="btn" id="ctCopy">複製字碼表</button>
+      </div></div>
+    <div class="ct-grid">${shown.map(c => `<button class="ct-item sim" data-ch="${c}"><b>${c}</b><span>${codesOf(c)[0].toUpperCase()}</span><small>${toRadicals(codesOf(c)[0])}</small><em>速成 ${scOf(c)[0].toUpperCase()}</em></button>`).join('')}</div>
+  </div>`;
+}
 function doSearch(noSave) {
   const q = $('searchInput').value.trim();
   const out = $('searchResult');
   if (noSave !== true && q) rememberSearch(q);
   $('searchHist').innerHTML = searchHistoryHtml(); // 最近查過放在結果上面
   if (!q) { out.innerHTML = ''; return; }
-  if (/^[a-zA-Z]{1,5}$/.test(q)) {
-    const code = q.toLowerCase();
-    const exact = (CODE2CH.get(code) || []).slice().sort((a, b) => rank(a) - rank(b));
-    const more = [];
-    for (const l of 'abcdefghijklmnopqrstuvwxy') for (const c of CODE2CH.get(code + l) || []) more.push([c, code + l]);
-    more.sort((a, b) => rank(a[0]) - rank(b[0]));
-    out.innerHTML = `<div class="card">
-      <div class="code-line">${keycaps(code)}<span class="code-alt">${code.toUpperCase()}</span></div>
-      <div class="sim-group"><h4>這個字碼打出的字</h4><div class="sim-list">${exact.length ? exact.map(c => simItem(c, code)).join('') : '<span class="code-alt">沒有字</span>'}</div></div>
-      ${more.length ? `<div class="sim-group"><h4>再多打一碼</h4><div class="sim-list">${more.slice(0, 30).map(([c, cc]) => simItem(c, cc)).join('')}</div></div>` : ''}
-    </div>`;
-    return;
-  }
+  // 反查：英文字碼（例如 hqi）
+  if (/^[a-zA-Z]{1,5}$/.test(q)) { out.innerHTML = reverseCard(q.toLowerCase()); return; }
   const chars = [...new Set([...q])].filter(c => /\S/.test(c));
+  // 貼上一整段文字：列出每個字的字碼
+  if ([...q].filter(c => DICT.has(c)).length > 8) { out.innerHTML = codeTable(q); return; }
+  // 反查：直接打字根（例如 手竹戈），同時也照一般方式查這幾個字
+  const radOnly = chars.length >= 2 && chars.length <= 5 && [...q].every(c => RADICAL_KEY[c]);
+  if (radOnly) { out.innerHTML = reverseCard([...q].map(c => RADICAL_KEY[c]).join(''), `把「${esc(q)}」當成字根反查`) + chars.filter(c => DICT.has(c)).map(renderCard).join(''); return; }
   const found = chars.filter(c => DICT.has(c)).slice(0, 12);
   const missing = chars.filter(c => !DICT.has(c));
+  setTimeout(() => hydrateColorGlyphs(out));
   out.innerHTML = found.map(renderCard).join('') +
     (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '');
 }
@@ -646,7 +697,8 @@ function renderSplit(ch, compact) {
     </div>`;
   }
   const groups = [0, 1].map(g => parts.filter(p => p.g === g));
-  const partHtml = p => `<div class="sp-part g${p.g}">
+  const pcols = partColors(parts);
+  const partHtml = p => `<div class="sp-part g${p.g}"${settings.colorGlyph ? ` style="--pc:${pcols[parts.indexOf(p)]}" data-pc` : ''}>
       <div class="sp-box">${p.part}</div>
       <div class="sp-rads">${[...p.code].map((l, i) => radSpan(l, p.mark[i] ? 'on' : 'off')).join('')}</div>
     </div>`;
@@ -656,7 +708,7 @@ function renderSplit(ch, compact) {
     `<div class="sp-grp g${g}"><b class="sp-lab">${g ? '字身' : '字首'}</b>${taken(g).map(l => radSpan(l, 'on')).join('')}</div>`).join('');
   const omitted = parts.some(p => p.mark.includes(0));
   return `<div class="sp">
-    <div class="sp-eq"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span>${eq}</div>
+    <div class="sp-eq"><div class="sp-box sp-whole">${cgSpan(ch)}</div><span class="sp-op">=</span>${eq}</div>
     <div class="sp-final">${fin}</div>
     ${compact ? '' : `<p class="sp-rule">字首取 首、尾 碼；字身取 首、次、尾 碼${omitted ? '，劃掉的字根是省略的部分' : ''}。部件的字根不夠時，原本可以省略的也要打。</p>`}
     ${compact ? '' : specialNote(ch)}
@@ -683,6 +735,7 @@ function specialNote(ch) {
 }
 function renderRules() {
   loadZigenStrokes();
+  setTimeout(() => hydrateColorGlyphs($('splitRules')));
   const look = c => `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0] || '')}</small></button>`;
   const nav = `<nav class="rule-nav" aria-label="拆字規則目錄"><b>目錄</b>${window.CJ_RULES.map((r, i) =>
     `<a href="#rule-${i + 1}" data-rule="${i + 1}"><span>${i + 1}</span>${r.title.replace(/（.*?）|：.*$/g, '')}</a>`).join('')}</nav>`;
@@ -717,7 +770,7 @@ const splitQuiz = {
     const s = settings.splitSet || 'common300';
     if (s === 'book') { const b = XP.bookList().map(e => e.ch).filter(c => DICT.has(c)); if (b.length) return b; }
     const list = s === 'hard' ? [...window.HARD_CHARS] : s === 'common' ? COMMON : COMMON.slice(0, 300);
-    return [...new Set(list)].filter(c => DICT.has(c));
+    return byLevel([...new Set(list)].filter(c => DICT.has(c)));
   },
   options(ch) {
     const valid = new Set(codesOf(ch));
@@ -796,6 +849,7 @@ const splitQuiz = {
       }).join('');
     }
     $('splitTeach').hidden = !this.answered;
+    setTimeout(() => hydrateColorGlyphs($('splitTeach')));
     $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${this.bookMsg ? `<p class="split-book-msg">${this.bookMsg}</p>` : ''}${renderSplit(this.cur)}<div class="split-book-act">${XP.bookHas(this.cur)
       ? `<button class="btn" data-book="del">✓ 已在拆字筆記本（點一下移除）</button>`
       : `<button class="btn" data-book="add">📒 加入拆字筆記本</button>`}</div>` : '';
@@ -833,6 +887,7 @@ function loadZigenStrokes() {
   document.head.appendChild(s);
 }
 function renderBook() {
+  setTimeout(() => hydrateColorGlyphs($('splitBook')));
   const list = XP.bookList().filter(e => DICT.has(e.ch));
   $('splitBook').innerHTML = `
     <div class="book-head">
@@ -996,6 +1051,138 @@ $('shareClose').addEventListener('click', () => { $('shareView').hidden = true; 
 $('shareView').addEventListener('click', e => { if (e.target.id === 'shareView') $('shareView').hidden = true; });
 
 /* =========================================================
+ * 難度分級（依字碼長度）
+ * ========================================================= */
+const levelOf = ch => {
+  const cs = codesOf(ch); if (!cs.length) return 'hard';
+  const len = cs.filter(c => c[0] !== 'x').concat(cs)[0].length;
+  return cs.every(c => c.includes('x')) || len >= 4 ? 'hard' : len === 3 ? 'mid' : 'easy';
+};
+// 依目前選的難度篩選題庫；篩完太少（少於 5 個字）就不篩
+const byLevel = list => {
+  const lv = settings.level || 'all';
+  if (lv === 'all') return list;
+  const f = list.filter(c => levelOf(c) === lv);
+  return f.length >= 5 ? f : list;
+};
+
+/* =========================================================
+ * 新手 14 天學習路線
+ * ========================================================= */
+function courseGo(g) {
+  if (g.scheme && g.scheme !== scheme()) { settings.scheme = g.scheme; $('optScheme').value = g.scheme; showCjVersion(); }
+  if (g.tab === 'drill') {
+    if (g.custom) settings.custom = g.custom;
+    if (g.set) settings.set = g.set;
+    settings.level = 'all'; $('drillLevel').value = 'all'; $('splitLevel').value = 'all';
+    saveSettings(); syncDrillUI(); drill.reset(); switchTab('drill');
+  } else if (g.tab === 'split') {
+    if (g.mode) settings.splitMode = g.mode;
+    if (g.sset) settings.splitSet = g.sset;
+    saveSettings(); segSelect('splitModeSeg', 'mode', splitQuiz.mode()); segSelect('splitSet', 'sset', settings.splitSet || 'common300');
+    switchTab('split'); splitView(g.view || 'quiz');
+    if ((g.view || 'quiz') === 'quiz') { splitQuiz.recent = []; splitQuiz.next(); splitKb(); }
+  } else if (g.tab === 'test') {
+    if (g.min) settings.min = g.min;
+    if (g.src) settings.src = g.src;
+    saveSettings(); segSelect('testTime', 'min', settings.min); segSelect('testSource', 'src', settings.src);
+    $('testCustomBox').hidden = settings.src !== 'custom';
+    switchTab('test'); test.generate();
+  }
+  window.scrollTo(0, 0);
+}
+function renderCourse() {
+  const done = XP.courseState();
+  const n = Object.keys(done).length;
+  const cur = (window.COURSE.find(d => !done[d.day]) || {}).day;
+  $('courseBox').innerHTML = `
+    <div class="course-head">
+      <div><h2>新手 14 天學習路線</h2><p>從認識字根開始，先學速成，再進階到完整倉頡和拆字。每天大約 10～15 分鐘，照著順序做就可以。</p></div>
+      <div class="course-prog"><b>${n}</b> / 14 天<span class="xp-bar"><i style="width:${(n / 14 * 100).toFixed(1)}%"></i></span></div>
+    </div>
+    <div class="course-grid">${window.COURSE.map(d => `
+      <article class="course-day${done[d.day] ? ' done' : ''}${d.day === cur ? ' current' : ''}">
+        <div class="cd-head"><span class="cd-no">${done[d.day] ? '✓' : d.day}</span><div><small>第 ${d.day} 天${d.day === cur ? ' · 今天從這裡開始' : ''}</small><h3>${d.title}</h3></div></div>
+        <p class="cd-goal">${d.goal}</p>
+        <div class="cd-tasks">${d.tasks.map(([t], i) => `<button class="btn${d.day === cur && i === 0 ? ' primary' : ''}" data-cday="${d.day}" data-ctask="${i}">${t} →</button>`).join('')}</div>
+        <label class="cd-done"><input type="checkbox" data-cdone="${d.day}" ${done[d.day] ? 'checked' : ''}> 這一天完成了</label>
+      </article>`).join('')}</div>`;
+}
+$('courseBox').addEventListener('click', e => {
+  const b = e.target.closest('[data-ctask]');
+  if (b) { const d = window.COURSE.find(x => x.day === +b.dataset.cday); courseGo(d.tasks[+b.dataset.ctask][1]); }
+});
+$('courseBox').addEventListener('change', e => {
+  const c = e.target.closest('[data-cdone]');
+  if (c) { XP.courseDone(+c.dataset.cdone, c.checked); renderCourse(); }
+});
+
+/* =========================================================
+ * 常駐字根表
+ * ========================================================= */
+function renderZgPanel() {
+  const glyphs = z => z.shapes.slice(1).map(s => s[0]).filter(s => [...s.replace(/ /g, '')].length <= 2).join(' ').split(' ').slice(0, 4).join(' ');
+  const keys = window.ZIGEN.filter(z => z.k !== 'x' && z.k !== 'z');
+  $('zgPanel').innerHTML = `<div class="zp-head"><b>字根表</b><button class="zp-close" id="zgPanelClose" title="關閉（可在設定再打開）">✕</button></div>
+    <div class="zp-list">${keys.map(z => `<div class="zp-row"><span class="zp-key">${z.k.toUpperCase()}</span><b>${z.r}</b><span class="zp-aux">${glyphs(z)}</span></div>`).join('')}</div>
+    <div class="zp-note"><div><span class="zp-key">X</span><b>難</b>難拆的部件、和重碼字區分</div><div><span class="zp-key">Z</span><b>重</b>打標點符號、特殊符號</div></div>`;
+}
+function syncZgPanel() {
+  const show = !!settings.zgPanel && (activeTab === 'drill' || activeTab === 'test');
+  $('zgPanel').hidden = !show;
+  if (show && !$('zgPanel').innerHTML) renderZgPanel();
+}
+
+/* =========================================================
+ * 字形分色：依拆字的部件替字上色（字首暖色、字身冷色），字碼格子也用同樣的顏色
+ * ========================================================= */
+const PART_COLORS = [['#d9480f', '#f08c00', '#c2255c'], ['#1c7ed6', '#7048e8', '#0ca678', '#5f3dc4']];
+const COLOR_CACHE = {};
+function colorIdxOf(ch) {
+  const v = settings.cj === '3' && window.CJ3_RAW ? '3' : '5';
+  if (!COLOR_CACHE[v]) COLOR_CACHE[v] = new Map(((window.CJ_COLORS || {})[v] || '').split('\n').filter(Boolean).map(l => { const a = [...l]; return [a[0], a.slice(1).map(Number)]; }));
+  return COLOR_CACHE[v].get(ch) || null;
+}
+// 每個部件的顏色（同一組裡的第幾個部件用不同深淺）
+function partColors(parts) {
+  const k = [0, 0];
+  return parts.map(p => PART_COLORS[p.g][k[p.g]++ % PART_COLORS[p.g].length]);
+}
+// 字碼的每一碼來自哪個部件 → 對應的顏色（給單字練習的格子用）
+function codeColors(ch, code) {
+  if (!settings.colorGlyph || !code) return null;
+  const parts = splitOf(ch);
+  if (!parts) return null;
+  const cols = partColors(parts), out = [];
+  parts.forEach((p, i) => [...p.code].forEach((l, j) => { if (p.mark[j]) out.push(cols[i]); }));
+  return out.length === code.length ? out : null;
+}
+// 筆畫資料（hanzi-writer-data，用到才下載）
+const STROKE_CACHE = new Map();
+function loadStrokes(ch) {
+  if (!STROKE_CACHE.has(ch)) STROKE_CACHE.set(ch, fetch('https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/' + encodeURIComponent(ch) + '.json')
+    .then(r => r.ok ? r.json() : null).then(d => d && d.strokes).catch(() => null));
+  return STROKE_CACHE.get(ch);
+}
+// 把畫面上的 <span class="cg" data-cg="字">字</span> 換成分色的字形（資料不完整就維持原本的字）
+async function hydrateColorGlyphs(rootEl = document) {
+  if (!settings.colorGlyph) return;
+  for (const el of rootEl.querySelectorAll('.cg[data-cg]:not([data-done])')) {
+    const ch = el.dataset.cg;
+    el.dataset.done = '1';
+    const idx = colorIdxOf(ch), parts = splitOf(ch);
+    if (!idx || !parts) continue;
+    const strokes = await loadStrokes(ch);
+    if (!strokes || strokes.length !== idx.length || el.dataset.cg !== ch) continue;
+    const cols = partColors(parts);
+    el.innerHTML = `<svg viewBox="0 0 1024 1024" class="cg-svg" role="img" aria-label="${ch}（依部件分色）"><g transform="translate(0,900) scale(1,-1)">${
+      strokes.map((d, i) => `<path d="${d}" fill="${cols[idx[i]]}"/>`).join('')}</g></svg>`;
+    el.classList.add('cg-on');
+  }
+}
+const cgSpan = ch => `<span class="cg" data-cg="${ch}">${ch}</span>`;
+
+/* =========================================================
  * 介面串接
  * ========================================================= */
 let activeTab = 'drill';
@@ -1003,7 +1190,8 @@ function switchTab(name) {
   activeTab = name;
   document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t.dataset.tab === name); t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'); });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
-  $('keyboard').hidden = name === 'search' || name === 'me' || name === 'split' || !!settings.blind;
+  $('keyboard').hidden = name === 'search' || name === 'me' || name === 'split' || name === 'course' || !!settings.blind;
+  if (name === 'course') renderCourse();
   document.querySelector('main').classList.remove('wide');
   if (name === 'split') { if (!splitQuiz.cur) splitQuiz.next(); splitView(settings.splitView || 'quiz'); }
   if (name === 'me') XP.renderPanel();
@@ -1015,6 +1203,7 @@ function switchTab(name) {
     if (customChanged && settings.set === 'custom') drill.reset(); else drill.render();
   }
   $('testHistory').hidden = name !== 'test';
+  syncZgPanel();
   document.querySelector('.about').hidden = name !== 'drill'; // 網站介紹只在單字練習頁顯示
   if (name === 'test') { test.update(); XP.renderHistory(); }
 }
@@ -1157,8 +1346,29 @@ const showCjVersion = () => {
   $('footNote').textContent = settings.cj === '3'
     ? '目前碼表：倉頡三代（Cangjie3-Plus 倉頡三代補完計畫，MIT 授權）。可在右上角「設定」切換成五代。'
     : '目前碼表：倉頡五代（Rime cangjie5，LGPL-3.0 授權）。可在右上角「設定」切換成三代。';
-  $('cjBadge').textContent = settings.cj === '3' ? '三代' : '五代';
+  $('cjBadge').textContent = (scheme() === 'cj' ? '' : SCHEME_NAME[scheme()] + '·') + (settings.cj === '3' ? '三代' : '五代');
 };
+// 難度選單（單字練習和拆字練習共用）
+['drillLevel', 'splitLevel'].forEach(id => {
+  $(id).value = settings.level || 'all';
+  $(id).addEventListener('change', e => {
+    settings.level = e.target.value; saveSettings(); e.target.blur();
+    $('drillLevel').value = $('splitLevel').value = settings.level;
+    if (id === 'drillLevel') drill.reset(); else { splitQuiz.recent = []; splitQuiz.next(); }
+  });
+});
+// 常駐字根表
+if (typeof settings.colorGlyph !== 'boolean') settings.colorGlyph = true;
+$('optColor').checked = settings.colorGlyph;
+$('optColor').addEventListener('change', e => { settings.colorGlyph = e.target.checked; saveSettings(); drill.render(); });
+$('optZgPanel').checked = !!settings.zgPanel;
+$('optZgPanel').addEventListener('change', e => { settings.zgPanel = e.target.checked; saveSettings(); syncZgPanel(); });
+$('zgPanel').addEventListener('click', e => { if (e.target.closest('#zgPanelClose')) { settings.zgPanel = false; $('optZgPanel').checked = false; saveSettings(); syncZgPanel(); } });
+$('optScheme').value = scheme();
+$('optScheme').addEventListener('change', e => {
+  settings.scheme = e.target.value; saveSettings(); e.target.blur();
+  showCjVersion(); drill.next(); test.reset();
+});
 $('optCj').value = settings.cj;
 showCjVersion();
 function applyCj() {
@@ -1203,11 +1413,27 @@ $('testHint').checked = settings.testHint;
 $('testHint').addEventListener('change', e => { settings.testHint = e.target.checked; saveSettings(); e.target.blur(); test.update(); });
 segSelect('testTime', 'min', settings.min);
 segSelect('testSource', 'src', settings.src);
+$('testCustomBox').hidden = settings.src !== 'custom';
+$('testCustomText').value = settings.testCustom || '';
+// 自訂文章（也給字碼查詢的「拿這段文字做文章測驗」用）
+function useCustomArticle(text) {
+  settings.testCustom = String(text).slice(0, 20000); settings.src = 'custom'; saveSettings();
+  segSelect('testSource', 'src', 'custom'); $('testCustomBox').hidden = false; $('testCustomText').value = settings.testCustom;
+  switchTab('test'); test.generate();
+}
+$('testCustomApply').addEventListener('click', e => {
+  e.target.blur();
+  const t = $('testCustomText').value;
+  if (![...t].some(c => DICT.has(c))) { alert('文章裡沒有可以打的中文字，請貼上一段中文。'); return; }
+  useCustomArticle(t);
+});
 document.querySelectorAll('#testTime button').forEach(b => b.addEventListener('click', () => {
   settings.min = Number(b.dataset.min); saveSettings(); segSelect('testTime', 'min', settings.min); b.blur(); test.reset();
 }));
 document.querySelectorAll('#testSource button').forEach(b => b.addEventListener('click', () => {
-  settings.src = b.dataset.src; saveSettings(); segSelect('testSource', 'src', settings.src); b.blur(); test.generate();
+  settings.src = b.dataset.src; saveSettings(); segSelect('testSource', 'src', settings.src); b.blur();
+  $('testCustomBox').hidden = settings.src !== 'custom';
+  test.generate();
 }));
 $('testNew').addEventListener('click', e => { e.target.blur(); test.generate(); });
 
@@ -1224,6 +1450,20 @@ $('searchHist').addEventListener('click', e => {
 $('searchResult').addEventListener('click', e => {
   const sim = e.target.closest('.sim');
   if (sim) { $('searchInput').value = sim.dataset.ch; doSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const bk = e.target.closest('[data-book-add]');
+  if (bk) { XP.bookAdd(bk.dataset.bookAdd); bk.textContent = '✓ 已加入拆字筆記本'; bk.disabled = true; return; }
+  if (e.target.closest('#ctCopy')) {
+    const seen = new Set(), lines = [];
+    for (const c of lastTableText) if (DICT.has(c) && !seen.has(c)) { seen.add(c); lines.push(`${c}\t${codesOf(c)[0].toUpperCase()}\t${toRadicals(codesOf(c)[0])}\t速成 ${scOf(c)[0].toUpperCase()}`); }
+    const t = lines.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { e.target.textContent = '✓ 已複製'; }, () => prompt('複製這段內容：', t));
+    return;
+  }
+  if (e.target.closest('#ctDrill')) {
+    settings.custom = [...new Set([...lastTableText].filter(c => DICT.has(c)))].join('').slice(0, 500);
+    settings.set = 'custom'; saveSettings(); syncDrillUI(); drill.reset(); switchTab('drill'); return;
+  }
+  if (e.target.closest('#ctTest')) { useCustomArticle(lastTableText); return; }
   const add = e.target.closest('[data-drill]');
   if (add) {
     const ch = add.dataset.drill;
@@ -1262,7 +1502,7 @@ function applyUrlParams() {
     switchTab('search');
     $('searchInput').value = q;
     doSearch();
-  } else if (['drill', 'test', 'split', 'search', 'me'].includes(p.get('tab'))) {
+  } else if (['course', 'drill', 'test', 'split', 'search', 'me'].includes(p.get('tab'))) {
     switchTab(p.get('tab')); // 桌面捷徑：直接打開某個分頁
   }
 }

@@ -33,7 +33,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="倉頡練習">
-  <link rel="stylesheet" href="style.css?v=202611290656">
+  <link rel="stylesheet" href="style.css?v=202611290708">
   <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -44,6 +44,7 @@
   <header class="topbar" data-nosnippet>
     <div class="brand"><span class="brand-mark" aria-hidden="true">倉</span><h1 class="brand-title">倉頡打字練習</h1><span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></div>
     <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="false" data-tab="course">課程</button>
       <button class="tab active" role="tab" aria-selected="true" data-tab="drill">單字練習</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="test">文章測驗</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="split">拆字練習</button>
@@ -69,7 +70,12 @@
         <label class="switch"><input type="checkbox" id="optBlind"> 盲打模式（隱藏螢幕鍵盤）</label>
         <label class="switch"><input type="checkbox" id="optSound"> 打字音效</label>
         <label class="switch"><input type="checkbox" id="optDark"> 深色模式</label>
+        <label class="switch" title="依拆字的部件替字上色：字首是暖色、字身是冷色，字碼格子也用同樣的顏色"><input type="checkbox" id="optColor" checked> 字形分色</label>
+        <label class="switch" title="練習和測驗時，在旁邊一直顯示字根表"><input type="checkbox" id="optZgPanel"> 常駐顯示字根表</label>
         <button class="btn install-btn" id="optInstall" hidden>📲 安裝到手機／電腦桌面</button>
+        <label class="goal-set" title="速成取倉頡碼的第一碼和最後一碼；混合模式先打速成，打錯再改打完整倉頡碼">🔤 輸入法
+          <select id="optScheme"><option value="cj">倉頡</option><option value="sc">速成（簡易）</option><option value="mix">混合（先速成）</option></select>
+        </label>
         <label class="goal-set">⌨️ 倉頡版本
           <select id="optCj"><option value="5">五代</option><option value="3">三代</option></select>
         </label>
@@ -86,6 +92,11 @@
   <div id="imeWarn" class="ime-warn" hidden>偵測到中文輸入法，請先切換成英文輸入（通常按 Shift 或 Ctrl+Space）再練習。</div>
 
   <main data-nosnippet>
+    <!-- ========== 14 天學習路線 ========== -->
+    <section id="tab-course" class="panel">
+      <div id="courseBox"></div>
+    </section>
+
     <!-- ========== 單字練習 ========== -->
     <section id="tab-drill" class="panel active">
       <div class="toolbar">
@@ -97,6 +108,9 @@
           <button data-set="weak" title="依照你的練習紀錄，挑出最常打錯、打最慢的字">弱字</button>
           <button data-set="custom">自訂</button>
         </div>
+        <select id="drillLevel" class="level-select" title="依字碼長度分難度">
+          <option value="all">全部難度</option><option value="easy">容易（1–2 碼）</option><option value="mid">中等（3 碼）</option><option value="hard">困難（4–5 碼）</option>
+        </select>
         <label class="switch"><input type="checkbox" id="drillHint" checked> 提示字碼</label>
         <label class="switch"><input type="checkbox" id="drillKbHint" checked> 提示鍵盤</label>
       </div>
@@ -133,9 +147,14 @@
         <div class="seg" id="testSource">
           <button data-src="passage" class="on">隨機文章</button>
           <button data-src="chars">隨機常用字</button>
+          <button data-src="custom">自訂文章</button>
         </div>
         <label class="switch" title="在輸入列顯示目前這個字的倉頡字碼"><input type="checkbox" id="testHint"> 顯示字碼</label>
         <button class="btn" id="testNew">重新產生</button>
+      </div>
+      <div id="testCustomBox" class="custom-box" hidden>
+        <textarea id="testCustomText" rows="4" placeholder="把想練習的文章貼在這裡，例如課文、工作文件、新聞。標點符號和碼表沒有的字會自動跳過。"></textarea>
+        <button id="testCustomApply" class="btn primary">用這篇文章測驗</button>
       </div>
 
       <div class="stats test-stats">
@@ -177,6 +196,9 @@
           <button data-sset="hard">難拆字</button>
           <button data-sset="book">拆字筆記本</button>
         </div>
+        <select id="splitLevel" class="level-select" title="依字碼長度分難度">
+          <option value="all">全部難度</option><option value="easy">容易（1–2 碼）</option><option value="mid">中等（3 碼）</option><option value="hard">困難（4–5 碼）</option>
+        </select>
       </div>
       <div id="splitQuiz">
         <div class="stage split-stage">
@@ -203,10 +225,10 @@
       <button class="btn back-btn" id="backBtn" hidden>← 上一頁</button>
       <div class="search-box">
         <input id="searchInput" type="text" autocomplete="off"
-               placeholder="用注音（或任何輸入法）打出要查的字，按 Enter">
+               placeholder="打字查字碼、貼上整段文字，或輸入字碼／字根反查（例如 hqi、手竹戈）">
         <button class="btn" id="searchBtn">查詢</button>
       </div>
-      <p class="search-tip">可以一次查好幾個字；也可以輸入英文字碼（例如 <code>hqi</code>）反查是哪些字。</p>
+      <p class="search-tip">可以一次查好幾個字，或貼上整段文字列出每個字的字碼；也可以輸入英文字碼（例如 <code>hqi</code>）或字根（例如「手竹戈」）反查是哪些字。</p>
       <div id="searchHist"></div>
       <div id="searchResult"></div>
     </section>
@@ -239,6 +261,7 @@
         <div><span id="meDays">0 天</span><small>累計練習天數</small></div>
       </div>
       <div class="me-today"><b>今天</b>　<span id="meToday"></span></div>
+      <div class="card history" id="meReport"></div>
 
       <div class="me-cols">
         <div class="card">
@@ -278,6 +301,9 @@
 
     <!-- ========== 螢幕鍵盤（練習與測驗共用） ========== -->
     <div class="keyboard" id="keyboard"></div>
+
+    <!-- 常駐字根表（設定裡開關） -->
+    <aside class="zg-panel" id="zgPanel" hidden aria-label="字根表"></aside>
 
     <!-- 測驗成績紀錄（只在文章測驗分頁顯示，放在鍵盤下方以免打字時被推開） -->
     <div class="card history" id="testHistory" hidden></div>
@@ -334,10 +360,12 @@
     </div>
   </footer>
 
-  <script src="data/cangjie-dict.js?v=202611290656"></script>
-  <script src="data/texts.js?v=202611290656"></script>
-  <script src="data/zigen.js?v=202611290656"></script>
-  <script src="data/split.js?v=202611290656"></script>
+  <script src="data/cangjie-dict.js?v=202611290708"></script>
+  <script src="data/texts.js?v=202611290708"></script>
+  <script src="data/zigen.js?v=202611290708"></script>
+  <script src="data/course.js?v=202611290708"></script>
+  <script src="data/split.js?v=202611290708"></script>
+  <script src="data/colors.js?v=202611290708"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 測驗分享圖 -->
@@ -367,11 +395,11 @@
     </div>
   </div>
 
-  <script src="themes.js?v=202611290656"></script>
-  <script src="themes2.js?v=202611290656"></script>
-  <script src="themes3.js?v=202611290656"></script>
-  <script src="themes4.js?v=202611290656"></script>
-  <script src="progress.js?v=202611290656"></script>
-  <script src="app.js?v=202611290656"></script>
+  <script src="themes.js?v=202611290708"></script>
+  <script src="themes2.js?v=202611290708"></script>
+  <script src="themes3.js?v=202611290708"></script>
+  <script src="themes4.js?v=202611290708"></script>
+  <script src="progress.js?v=202611290708"></script>
+  <script src="app.js?v=202611290708"></script>
 </body>
 </html>
