@@ -37,6 +37,7 @@
     trophies: [], // 每完成一輪得到一個收藏品 { theme, date }
     goal: 100,     // 每日目標（打對的字數）
     charStats: {}, // 每個字的紀錄 { 字: [練習次數, 錯誤次數, 累計毫秒] }
+    splitBook: {}, // 拆字錯字筆記本 { 字: [拆錯次數, 連續答對次數, 最後拆錯的時間] }
   });
   /* ---------- 存檔：網站更新時，絕對不能讓使用者的資料不見 ----------
    * 之後修改這個網站時請遵守：
@@ -429,6 +430,18 @@
       save();
     },
     weakChars: n => weakList(n).map(w => w.ch),
+    // 拆字錯字筆記本：拆錯自動加入；在筆記本裡連續答對 3 次就算熟練，自動移出
+    bookMiss(ch) { const e = data.splitBook[ch] || (data.splitBook[ch] = [0, 0, 0]); e[0]++; e[1] = 0; e[2] = Date.now(); saveNow(); },
+    bookHit(ch) {
+      const e = data.splitBook[ch];
+      if (!e) return false;
+      e[1]++;
+      if (e[1] >= 3) { delete data.splitBook[ch]; saveNow(); return true; }
+      saveNow(); return false;
+    },
+    bookRemove(ch) { delete data.splitBook[ch]; saveNow(); },
+    bookHas: ch => !!data.splitBook[ch],
+    bookList: () => Object.entries(data.splitBook).map(([ch, [miss, streak, ts]]) => ({ ch, miss, streak, ts })).sort((a, b) => b.ts - a.ts),
     getGoal: () => data.goal,
     setGoal(v) { data.goal = v; saveNow(); renderGoal(); },
     // 每次按鍵呼叫：累計練習時間（停超過 20 秒視為休息，不計入）

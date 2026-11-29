@@ -27,6 +27,7 @@
 | `data/cangjie3-dict.js` | 倉頡三代碼表（由 `tools/build-dict.js --cj3` 產生） |
 | `data/texts.js` | 練習文章與常用字表 |
 | `data/zigen.js` | 字根與輔助字形表、拆字規則與特殊例子（手動整理） |
+| `data/zigen-strokes.js` | 字根表的例字筆畫圖（hanzi-writer-data，Arphic Public License） |
 | `data/split.js` | 拆字教學資料（由 `tools/build-split.js` 從 cjkvi-ids 產生） |
 | `zi/` | 每個常用字的倉頡碼查詢頁（約 1000 頁）與常用字碼表，由 `tools/build-pages.js` 產生 |
 | `sitemap.xml` | 網站地圖，也由 `tools/build-pages.js` 產生 |
@@ -41,11 +42,16 @@ node tools/build-pages.js
 
 網站網址設定在 `tools/build-pages.js` 的 `SITE`。`vercel.json` 開啟了 `cleanUrls`，所以單字頁的網址是 `/zi/倉`（不需要 `.html`）。
 
+## 更新網站後
+
+修改任何 CSS／JS 之後，執行 `node tools/bump-version.js` 更新 `index.html` 裡的版本號，瀏覽器才會抓到新檔案，不會新舊檔案混用。
+
 ## 授權與資料來源
 
 - 本專案自己撰寫的程式碼與圖案：[MIT 授權](LICENSE)
 - 倉頡五代碼表：[Rime cangjie5](https://github.com/rime/rime-cangjie)（LGPL-3.0）
 - 倉頡三代碼表：[Cangjie3-Plus 倉頡三代補完計畫](https://github.com/Arthurmcarthur/Cangjie3-Plus)（MIT），使用 `cj3-30000.txt`
+- 字根表的筆畫圖：[hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)（Arphic Public License）
 - 拆字部件資料：[cjkvi-ids](https://github.com/cjkvi/cjkvi-ids)（源自 CHISE IDS，GPL-2.0）
 - 網站圖示的「倉」字字形：[Noto Serif TC](https://github.com/notofonts/noto-cjk)（SIL OFL 1.1）
 

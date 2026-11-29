@@ -30,7 +30,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#c2410c">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=202611290609">
   <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -161,6 +161,7 @@
           <button data-view="quiz" class="on">拆字練習</button>
           <button data-view="rules">拆字規則</button>
           <button data-view="table">字根表</button>
+          <button data-view="book">錯字筆記本</button>
         </div>
         <div class="seg" id="splitModeSeg">
           <button data-mode="choice" class="on">選擇題</button>
@@ -170,6 +171,7 @@
           <button data-sset="common300" class="on">常用 300 字</button>
           <button data-sset="common">常用 850 字</button>
           <button data-sset="hard">難拆字</button>
+          <button data-sset="book">錯字筆記本</button>
         </div>
       </div>
       <div id="splitQuiz">
@@ -189,6 +191,7 @@
       </div>
       <div id="splitRules" hidden></div>
       <div id="splitTable" hidden></div>
+      <div id="splitBook" hidden></div>
     </section>
 
     <!-- ========== 字碼查詢 ========== -->
@@ -323,11 +326,11 @@
     </div>
   </footer>
 
-  <script src="data/cangjie-dict.js"></script>
-  <script src="data/cangjie3-dict.js"></script>
-  <script src="data/texts.js"></script>
-  <script src="data/zigen.js"></script>
-  <script src="data/split.js"></script>
+  <script src="data/cangjie-dict.js?v=202611290609"></script>
+  <script src="data/cangjie3-dict.js?v=202611290609"></script>
+  <script src="data/texts.js?v=202611290609"></script>
+  <script src="data/zigen.js?v=202611290609"></script>
+  <script src="data/split.js?v=202611290609"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 成長之路：查看已解鎖的造型 -->
@@ -342,10 +345,10 @@
     </div>
   </div>
 
-  <script src="themes.js"></script>
-  <script src="themes2.js"></script>
-  <script src="themes3.js"></script>
-  <script src="progress.js"></script>
-  <script src="app.js"></script>
+  <script src="themes.js?v=202611290609"></script>
+  <script src="themes2.js?v=202611290609"></script>
+  <script src="themes3.js?v=202611290609"></script>
+  <script src="progress.js?v=202611290609"></script>
+  <script src="app.js?v=202611290609"></script>
 </body>
 </html>

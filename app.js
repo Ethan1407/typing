@@ -623,6 +623,7 @@ function renderRules() {
   const look = c => `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0] || '')}</small></button>`;
   const nav = `<nav class="rule-nav" aria-label="拆字規則目錄"><b>目錄</b>${window.CJ_RULES.map((r, i) =>
     `<a href="#rule-${i + 1}" data-rule="${i + 1}"><span>${i + 1}</span>${r.title.replace(/（.*?）|：.*$/g, '')}</a>`).join('')}</nav>`;
+  $('splitRules').classList.add('with-nav');
   $('splitRules').innerHTML = nav + '<div class="rule-list">' + window.CJ_RULES.map((r, i) => `
     <section class="rule-card" id="rule-${i + 1}">
       <h3><span class="rule-no">${i + 1}</span>${r.title}</h3>
@@ -650,6 +651,7 @@ const splitQuiz = {
   mode() { return settings.splitMode === 'type' ? 'type' : 'choice'; },
   pool() {
     const s = settings.splitSet || 'common300';
+    if (s === 'book') { const b = XP.bookList().map(e => e.ch).filter(c => DICT.has(c)); if (b.length) return b; }
     const list = s === 'hard' ? [...window.HARD_CHARS] : s === 'common' ? COMMON : COMMON.slice(0, 300);
     return [...new Set(list)].filter(c => DICT.has(c));
   },
@@ -680,8 +682,15 @@ const splitQuiz = {
     this.answered = true;
     this.right = right;
     this.total++;
-    if (right) { this.ok++; this.streak++; XP.bonus(this.mode() === 'type' ? 2 : 1); sfx('ok'); }
-    else { this.streak = 0; sfx('bad'); }
+    this.bookMsg = '';
+    if (right) {
+      this.ok++; this.streak++; XP.bonus(this.mode() === 'type' ? 2 : 1); sfx('ok');
+      if (XP.bookHas(this.cur)) this.bookMsg = XP.bookHit(this.cur) ? '🎉 連續答對 3 次，已經熟練，移出錯字筆記本' : '筆記本裡的字：再連續答對幾次就會移出';
+    } else {
+      this.streak = 0; sfx('bad');
+      XP.bookMiss(this.cur);
+      this.bookMsg = '📒 已加入錯字筆記本，之後可以在「錯字筆記本」重點練習';
+    }
     this.render();
   },
   choose(i) {
@@ -689,7 +698,7 @@ const splitQuiz = {
     this.chosen = i;
     this.finish(i === this.answer);
   },
-  // 自己輸入：不顯示有幾碼、不限制長度，按 Enter 才判斷
+  // 自己輸入：不顯示有幾碼、不限制長度，按空白鍵（或 Enter）才判斷，和倉頡選字一樣
   key(k) {
     if (this.mode() !== 'type') return;
     if (k === 'enter' || k === 'space') {
@@ -714,7 +723,7 @@ const splitQuiz = {
       $('splitInput').className = 'split-input' + cls;
       $('splitInput').innerHTML = this.typed
         ? [...this.typed].map(l => `<span class="si-r">${RADICAL[l] || l}<small>${l.toUpperCase()}</small></span>`).join('') + (this.answered ? '' : '<span class="si-caret"></span>')
-        : `<span class="si-ph">${this.answered ? '（沒有作答）' : '直接按鍵盤打出字根，打完按 Enter'}</span><span class="si-caret"></span>`;
+        : `<span class="si-ph">${this.answered ? '（沒有作答）' : '直接按鍵盤打出字根，打完按空白鍵送出'}</span><span class="si-caret"></span>`;
     } else {
       $('splitOpts').innerHTML = this.opts.map((code, i) => {
         let cls = '';
@@ -723,9 +732,11 @@ const splitQuiz = {
       }).join('');
     }
     $('splitTeach').hidden = !this.answered;
-    $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${renderSplit(this.cur)}` : '';
-    $('splitAsk').textContent = this.answered ? '按 Enter 或空白鍵看下一個字'
-      : type ? '這個字由哪些字根組成？用鍵盤打出來（Backspace 刪除、Esc 看答案）' : '這個字由哪些字根組成？按 1–4 或點選答案';
+    $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${this.bookMsg ? `<p class="split-book-msg">${this.bookMsg}</p>` : ''}${renderSplit(this.cur)}` : '';
+    const emptyBook = settings.splitSet === 'book' && !XP.bookList().some(e => DICT.has(e.ch));
+    $('splitAsk').textContent = emptyBook && !this.answered ? '錯字筆記本目前是空的，先用常用 300 字練習；答錯的字會自動加進筆記本'
+      : this.answered ? '按空白鍵看下一個字'
+      : type ? '這個字由哪些字根組成？用鍵盤打出來，按空白鍵送出（Backspace 刪除、Esc 看答案）' : '這個字由哪些字根組成？按 1–4 或點選答案';
     $('splitNext').textContent = this.answered ? '下一個字 →' : '跳過 →';
     $('sTotal').textContent = this.total;
     $('sAcc').textContent = (this.total ? Math.round(this.ok / this.total * 100) : 100) + '%';
@@ -733,14 +744,48 @@ const splitQuiz = {
   },
 };
 
+// 例字筆畫圖：灰色是整個字，橘色是這個輔助字形的筆畫
+function shapePic(ch, hl) {
+  const strokes = (window.ZIGEN_STROKES || {})[ch];
+  if (!strokes) return '';
+  return `<svg class="zg-pic" viewBox="0 0 1024 1024" role="img" aria-label="${ch}（橘色是這個字形）"><g transform="translate(0,900) scale(1,-1)">${
+    strokes.map((d, i) => `<path d="${d}" class="${hl.includes(i) ? 'hl' : ''}"/>`).join('')}</g></svg>`;
+}
+let zigenStrokesLoading = false;
+function loadZigenStrokes() {
+  if (window.ZIGEN_STROKES || zigenStrokesLoading) return;
+  zigenStrokesLoading = true;
+  const own = [...document.scripts].find(s => /app\.js/.test(s.src));
+  const v = own && own.src.includes('?') ? own.src.slice(own.src.indexOf('?')) : '';
+  const s = document.createElement('script');
+  s.src = 'data/zigen-strokes.js' + v;
+  s.onload = () => { if (settings.splitView === 'table' && activeTab === 'split') renderZigen(); };
+  document.head.appendChild(s);
+}
+function renderBook() {
+  const list = XP.bookList().filter(e => DICT.has(e.ch));
+  $('splitBook').innerHTML = `
+    <div class="book-head">
+      <div><h3>📒 錯字筆記本（${list.length} 字）</h3><p>拆字練習答錯的字會自動存在這裡。在重點練習中<b>連續答對 3 次</b>就算熟練，會自動移出；也可以手動移除。</p></div>
+      <button class="btn primary" id="bookPractice" ${list.length ? '' : 'disabled'}>開始重點練習 →</button>
+    </div>
+    ${list.length ? `<div class="book-grid">${list.map(e => `
+      <div class="book-card">
+        <button class="book-del" data-del="${e.ch}" title="從筆記本移除" aria-label="移除「${e.ch}」">✕</button>
+        ${renderSplit(e.ch, true)}
+        <div class="book-meta"><span>拆錯 ${e.miss} 次</span><span class="book-dots" title="連續答對 ${e.streak} / 3">${[0, 1, 2].map(i => `<i class="${i < e.streak ? 'on' : ''}"></i>`).join('')}</span></div>
+      </div>`).join('')}</div>` : '<p class="empty">目前沒有拆錯的字，很厲害！去「拆字練習」挑戰看看吧。</p>'}`;
+}
 function renderZigen() {
+  loadZigenStrokes();
+  const HL = window.ZIGEN_HL || {};
   const ex = s => [...s].filter(c => DICT.has(c)).map(c =>
     `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0])}</small></button>`).join('');
-  $('splitTable').innerHTML = `<p class="zg-intro">倉頡有 24 個字根，每個字根除了本身的字形，還代表幾個相似的「輔助字形」。看到字裡有這些形狀，就打對應的字根。點例字可以查看完整拆法。</p>
+  $('splitTable').innerHTML = `<p class="zg-intro">倉頡有 24 個字根，每個字根除了本身的字形，還代表幾個相似的「輔助字形」。看到字裡有這些形狀，就打對應的字根。圖裡<b class="zg-hl-word">橘色</b>的筆畫就是那個字形；點例字可以查看完整拆法。</p>
     <div class="zg-grid">${window.ZIGEN.map(z => `
       <div class="zg-card">
         <div class="zg-head"><span class="zg-key">${z.k.toUpperCase()}</span><b>${z.r}</b><small>${z.cat}</small></div>
-        <ul>${z.shapes.map(([s, d, e]) => `<li><span class="zg-shape${[...s.replace(/ /g, '')].length > 2 ? ' long' : ''}">${s}</span><span class="zg-desc">${d}</span><span class="zg-exs">${ex(e)}</span></li>`).join('')}</ul>
+        <ul>${z.shapes.map(([s, d, e]) => `<li><span class="zg-shape${HL[z.k + '|' + s] ? ' has-pic' : [...s.replace(/ /g, '')].length > 2 ? ' long' : ''}">${HL[z.k + '|' + s] ? shapePic(...HL[z.k + '|' + s]) + `<small>${s}</small>` : s}</span><span class="zg-desc">${d}</span><span class="zg-exs">${ex(e)}</span></li>`).join('')}</ul>
       </div>`).join('')}</div>
     <p class="zg-src">資料整理自 hkcards 倉頡輸入法教學、gholk〈倉頡拆字取碼原理〉與維基百科；輔助字形在三代、五代之間有少數差異，例字的字碼依你目前選的碼表顯示。</p>`;
 }
@@ -760,6 +805,9 @@ function ruleNavInit() {
   }, { rootMargin: '-80px 0px -60% 0px' });
   document.querySelectorAll('.rule-card').forEach(c => io.observe(c));
 }
+const setHdrH = () => document.documentElement.style.setProperty('--hdr-h', document.querySelector('.topbar').offsetHeight + 'px');
+window.addEventListener('resize', setHdrH);
+setHdrH();
 function splitKb() {
   if (activeTab !== 'split') return;
   $('keyboard').hidden = !!settings.blind || (settings.splitView || 'quiz') !== 'quiz' || splitQuiz.mode() !== 'type';
@@ -771,6 +819,8 @@ function splitView(v) {
   $('splitQuiz').hidden = v !== 'quiz';
   $('splitTable').hidden = v !== 'table';
   $('splitRules').hidden = v !== 'rules';
+  $('splitBook').hidden = v !== 'book';
+  if (v === 'book') renderBook();
   $('splitSet').hidden = v !== 'quiz';
   $('splitModeSeg').hidden = v !== 'quiz';
   document.querySelector('main').classList.toggle('wide', v !== 'quiz');
@@ -872,6 +922,14 @@ $('splitModeSeg').addEventListener('click', e => {
   splitKb(); splitQuiz.next();
 });
 segSelect('splitModeSeg', 'mode', splitQuiz.mode());
+$('splitBook').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { XP.bookRemove(del.dataset.del); renderBook(); return; }
+  if (e.target.closest('#bookPractice')) {
+    settings.splitSet = 'book'; saveSettings(); segSelect('splitSet', 'sset', 'book');
+    splitQuiz.recent = []; splitView('quiz'); splitQuiz.next();
+  }
+});
 // 從拆字規則／字根表點字去查詢時，記住原本的位置，讓「上一頁」（或瀏覽器的返回鍵）可以回去
 let backTo = null;
 function goBack() {

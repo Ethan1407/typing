@@ -726,8 +726,8 @@ a.btn.primary { color: #fff; }
 
 /* 拆字規則：寬版面、左側目錄、範例排成一列 */
 main.wide { max-width: 1320px; }
-#splitRules:not([hidden]) { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: start; }
-#splitRules > .zg-src { grid-column: 2; }
+#splitRules.with-nav:not([hidden]) { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: start; }
+#splitRules.with-nav > .zg-src { grid-column: 2; }
 .rule-nav { position: sticky; top: 16px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 8px; }
 .rule-nav b { font-size: 12px; color: var(--muted); padding: 0 8px 6px; }
 .rule-nav a { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.4; }
@@ -744,8 +744,8 @@ main.wide { max-width: 1320px; }
 .rule-demo .sp-box { width: 46px; height: 46px; font-size: 28px; }
 .rule-demo .sp-whole { width: 52px; height: 52px; font-size: 32px; }
 @media (max-width: 1000px) {
-  #splitRules:not([hidden]) { grid-template-columns: 1fr; }
-  #splitRules > .zg-src { grid-column: 1; }
+  #splitRules.with-nav:not([hidden]) { grid-template-columns: 1fr; }
+  #splitRules.with-nav > .zg-src { grid-column: 1; }
   .rule-nav { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .rule-nav b { grid-column: 1 / -1; }
   .rule-demos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -766,3 +766,54 @@ main.wide { max-width: 1320px; }
 /* 上一頁 */
 .back-btn { margin-bottom: 12px; }
 .back-btn[hidden] { display: none; }
+
+/* 頂部選單固定在畫面上方 */
+.topbar { position: sticky; top: 0; z-index: 50; }
+.rule-nav { top: calc(var(--hdr-h, 72px) + 16px); }
+.rule-card { scroll-margin-top: calc(var(--hdr-h, 72px) + 16px); }
+
+/* 字根表的筆畫圖 */
+.zg-card li { grid-template-columns: 72px 1fr; }
+.zg-shape.has-pic { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--font); }
+.zg-shape.has-pic small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.zg-pic { width: 60px; height: 60px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.zg-pic path { fill: var(--line); }
+.zg-pic path.hl { fill: var(--accent); }
+.zg-hl-word { color: var(--accent); }
+
+/* 文章測驗：游標框畫在字的裡面，避免在行首被切掉 */
+.test-text .cur { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* 拆字練習：答完後的解析放大 */
+.split-teach .split-verdict { font-size: 19px; }
+.split-teach .sp-box { width: 84px; height: 84px; font-size: 56px; }
+.split-teach .sp-whole { width: 100px; height: 100px; font-size: 66px; }
+.split-teach .sp-r { min-width: 38px; font-size: 24px; padding: 4px 6px 3px; }
+.split-teach .sp-r small { font-size: 12px; }
+.split-teach .sp-op { font-size: 34px; }
+.split-teach .sp-lab { font-size: 14px; }
+.split-teach .sp-rule, .split-teach .sp-cmp p { font-size: 15px; }
+.split-teach .sp-note > b { font-size: 15px; }
+.split-book-msg { margin: 0 0 12px; font-size: 14px; color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+
+/* 錯字筆記本 */
+#splitBook[hidden] { display: none; }
+.book-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.book-head h3 { margin: 0 0 4px; font-size: 18px; }
+.book-head p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.book-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.book-card .sp-eq { flex-wrap: nowrap; gap: 6px; }
+.book-card .sp-box { width: 46px; height: 46px; font-size: 28px; }
+.book-card .sp-whole { width: 56px; height: 56px; font-size: 36px; }
+.book-card .sp-r { min-width: 22px; font-size: 15px; }
+.book-del { position: absolute; top: 8px; right: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; border-radius: 6px; padding: 2px 6px; }
+.book-del:hover { background: var(--bad-soft); color: var(--bad); }
+.book-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.book-dots { display: flex; gap: 4px; }
+.book-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.book-dots i.on { background: var(--ok); }
+.book-grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.book-card { padding-right: 30px; }
+.book-card .sp-eq { gap: 4px; }
+.book-card .sp-op { font-size: 18px; }

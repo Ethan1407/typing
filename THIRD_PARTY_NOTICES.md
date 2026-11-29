@@ -8,6 +8,7 @@
 | 倉頡五代碼表（《五倉世紀》） | `data/cangjie-dict.js` | [rime/rime-cangjie](https://github.com/rime/rime-cangjie) 的 `cangjie5.base.dict.yaml` | GNU LGPL-3.0（碼表檔頭標示 GPL） | [licenses/LGPL-3.0.txt](licenses/LGPL-3.0.txt)、[licenses/GPL-3.0.txt](licenses/GPL-3.0.txt) |
 | 倉頡三代碼表 | `data/cangjie3-dict.js` | [Arthurmcarthur/Cangjie3-Plus](https://github.com/Arthurmcarthur/Cangjie3-Plus)（倉頡三代補完計畫）的 `cj3-30000.txt` | MIT | [licenses/Cangjie3-Plus-MIT.txt](licenses/Cangjie3-Plus-MIT.txt) |
 | 拆字部件資料（字首＋字身） | `data/split.js` | [cjkvi/cjkvi-ids](https://github.com/cjkvi/cjkvi-ids) 的 `ids.txt`（源自 [CHISE IDS Database](http://www.chise.org/)） | GNU GPL-2.0 | [licenses/GPL-2.0.txt](licenses/GPL-2.0.txt) |
+| 字根表的筆畫圖 | `data/zigen-strokes.js` | [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)（[Make Me a Hanzi](https://github.com/skishore/makemeahanzi)，源自文鼎 AR PL 字型） | Arphic Public License | [licenses/ARPHICPL.txt](licenses/ARPHICPL.txt) |
 | 「倉」字字形（網站圖示） | `icons/icon.svg` 及由它產生的 PNG／ICO | [Noto Serif TC](https://github.com/notofonts/noto-cjk)（Bold） | SIL Open Font License 1.1 | [licenses/OFL-1.1-NotoSerifTC.txt](licenses/OFL-1.1-NotoSerifTC.txt) |
 
 ## 碼表的取得方式與修改說明
