@@ -340,7 +340,7 @@ const test = {
     if (cur) {
       const box = $('testText');
       const lineH = parseFloat(getComputedStyle(box).lineHeight) || 48;
-      box.scrollTop = Math.max(0, cur.offsetTop - lineH);
+      box.scrollTop = Math.max(0, cur.offsetTop - lineH - (parseFloat(getComputedStyle(box).paddingTop) || 0));
     }
     $('testBuf').textContent = toRadicals(this.buf);
     const it = this.items[this.pos];
@@ -527,10 +527,32 @@ function renderCard(ch) {
       ${group('首尾碼相同', sim.shape, '字形結構相近，容易搞混')}
     </div>`;
 }
-function doSearch() {
+// 查詢紀錄（存在設定裡，最多 30 筆）
+function searchHistoryHtml() {
+  const h = settings.searchHist || [];
+  if (!h.length) return '';
+  return `<div class="search-hist"><div class="sh-head"><b>最近查過</b><button class="sh-clear" id="shClear">清除紀錄</button></div>
+    <div class="sh-list">${h.map(q => `<button class="sh-item" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+}
+function rememberSearch(q) {
+  const h = (settings.searchHist || []).filter(x => x !== q);
+  h.unshift(q);
+  settings.searchHist = h.slice(0, 30);
+  saveSettings();
+}
+// 進入查詢頁、還沒輸入時：先顯示上一次查詢的結果和查詢紀錄
+function showLastSearch() {
+  const h = settings.searchHist || [];
+  if ($('searchInput').value.trim() || !h.length) { if (!$('searchInput').value.trim()) $('searchResult').innerHTML = ''; return; }
+  $('searchInput').value = h[0];
+  doSearch(true);
+  $('searchInput').select();
+}
+function doSearch(noSave) {
   const q = $('searchInput').value.trim();
   const out = $('searchResult');
-  if (!q) { out.innerHTML = ''; return; }
+  if (!q) { out.innerHTML = searchHistoryHtml(); return; }
+  if (noSave !== true) rememberSearch(q);
   if (/^[a-zA-Z]{1,5}$/.test(q)) {
     const code = q.toLowerCase();
     const exact = (CODE2CH.get(code) || []).slice().sort((a, b) => rank(a) - rank(b));
@@ -541,14 +563,14 @@ function doSearch() {
       <div class="code-line">${keycaps(code)}<span class="code-alt">${code.toUpperCase()}</span></div>
       <div class="sim-group"><h4>這個字碼打出的字</h4><div class="sim-list">${exact.length ? exact.map(c => simItem(c, code)).join('') : '<span class="code-alt">沒有字</span>'}</div></div>
       ${more.length ? `<div class="sim-group"><h4>再多打一碼</h4><div class="sim-list">${more.slice(0, 30).map(([c, cc]) => simItem(c, cc)).join('')}</div></div>` : ''}
-    </div>`;
+    </div>` + searchHistoryHtml();
     return;
   }
   const chars = [...new Set([...q])].filter(c => /\S/.test(c));
   const found = chars.filter(c => DICT.has(c)).slice(0, 12);
   const missing = chars.filter(c => !DICT.has(c));
   out.innerHTML = found.map(renderCard).join('') +
-    (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '');
+    (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '') + searchHistoryHtml();
 }
 
 /* =========================================================
@@ -575,7 +597,7 @@ function renderSplit(ch, compact) {
   const parts = splitOf(ch);
   const code = codesOf(ch)[0] || '';
   if (!parts && compact) { // 拆字規則頁的小範例：整字＝字根
-    return `<div class="sp"><div class="sp-eq"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span><div class="sp-part g0"><div class="sp-rads">${[...code].map(l => radSpan(l, 'on')).join('')}</div></div></div></div>`;
+    return `<div class="sp"><div class="sp-eq sp-single"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span><div class="sp-part g0"><div class="sp-rads">${[...code].map(l => radSpan(l, 'on')).join('')}</div></div></div></div>`;
   }
   if (!parts) {
     return `<div class="sp">
@@ -634,15 +656,16 @@ function renderRules() {
         const code = codesOf(c).find(x => x.includes('x')) || codesOf(c)[0];
         return `<button class="fx fx-btn" data-look="${c}"><div class="sp-box">${c}</div><div class="fx-code">${[...code].map(l => radSpan(l, l === 'x' ? 'on nan' : 'on')).join('')}</div></button>`;
       }).join('')}</div>` : ''}
-      ${r.fixed ? `<div class="rule-fixed">${r.fixed.map(([shape, code, ex, note]) => `
-        <div class="fx">
-          <div class="sp-box">${shape}</div>
+      ${r.fixed ? `<div class="rule-fixed">${r.fixed.map(([shape, code, ex, note, ver]) => `
+        <div class="fx${ver && ver !== (settings.cj === '3' ? '3' : '5') ? ' fx-off' : ''}">
+          ${ver ? `<span class="fx-ver">只有${ver === '3' ? '三' : '五'}代</span>` : ''}
+          <div class="sp-box${[...shape].length > 1 ? ' sp-box-text' : ''}">${shape}</div>
           <div class="fx-code">${[...code].map(l => radSpan(l, 'on')).join('')}</div>
           <div class="fx-ex">${[...ex].filter(c => DICT.has(c)).map(look).join('')}</div>
           ${note ? `<small class="fx-note">${note}</small>` : ''}
         </div>`).join('')}</div>` : ''}
     </section>`).join('') +
-    '</div>' + '<p class="zg-src">規則整理自倉頡輸入法的取碼原則；例字的字碼依你目前選的碼表（五代／三代）顯示。點例字可以查看完整拆法。</p>';
+    '</div>' + '<p class="zg-src">規則整理自倉頡輸入法的取碼原則與維基教科書〈倉頡輸入法／例外字〉；例字的字碼依你目前選的碼表（五代／三代）顯示，灰色的卡片是另一個版本才有的規定。點例字可以查看完整拆法。</p>';
 }
 
 const CONFUSE = { a: 'bw', b: 'au', c: 'f', d: 'jq', e: 'k', f: 'c', g: 'jm', h: 'o', i: 'y', j: 'kt', k: 'je', l: 'n', m: 'g', n: 'sv', o: 'h', p: 'v', q: 'd', r: 'w', s: 'n', t: 'j', u: 'w', v: 'n', w: 'r', y: 'i' };
@@ -841,7 +864,7 @@ function switchTab(name) {
   document.querySelector('main').classList.remove('wide');
   if (name === 'split') { if (!splitQuiz.cur) splitQuiz.next(); splitView(settings.splitView || 'quiz'); }
   if (name === 'me') XP.renderPanel();
-  if (name === 'search') { kb.setNext(null); $('searchInput').focus(); }
+  if (name === 'search') { kb.setNext(null); showLastSearch(); $('searchInput').focus(); }
   else { document.activeElement && document.activeElement.blur(); }
   if (name === 'drill') {
     const customChanged = $('customChars').value !== settings.custom;
@@ -1033,6 +1056,11 @@ $('searchInput').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); doSearch(); }
 });
 $('searchBtn').addEventListener('click', doSearch);
+$('searchResult').addEventListener('click', e => {
+  const it = e.target.closest('.sh-item');
+  if (it) { $('searchInput').value = it.dataset.q; doSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (e.target.closest('#shClear')) { settings.searchHist = []; saveSettings(); e.target.closest('.search-hist').remove(); }
+});
 $('searchResult').addEventListener('click', e => {
   const sim = e.target.closest('.sim');
   if (sim) { $('searchInput').value = sim.dataset.ch; doSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }

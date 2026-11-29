@@ -817,3 +817,41 @@ main.wide { max-width: 1320px; }
 .book-card { padding-right: 30px; }
 .book-card .sp-eq { gap: 4px; }
 .book-card .sp-op { font-size: 18px; }
+
+/* 文章測驗：游標框離字遠一點、不會被切掉也不會壓到字 */
+.test-text { padding: 4px 6px; box-sizing: content-box; }
+.test-text .cur { box-shadow: none; outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 5px; }
+
+/* 拆字規則：目錄與內容字體放大 */
+#splitRules.with-nav:not([hidden]) { grid-template-columns: 230px minmax(0, 1fr); }
+.rule-nav { padding: 14px 10px; }
+.rule-nav b { font-size: 14px; }
+.rule-nav a { font-size: 15px; padding: 9px 10px; }
+.rule-nav a span { width: 24px; height: 24px; font-size: 13px; }
+.rule-card h3 { font-size: 19px; }
+.rule-text { font-size: 15.5px; }
+.rule-card .sp-cmp p, .rule-card .fx-note { font-size: 14px; }
+.rule-demo .sp-r { font-size: 16px; }
+.sp-eq.sp-single { align-items: center; }
+.sp-eq.sp-single .sp-op { margin-top: 0; }
+.fx { position: relative; }
+.fx-ver { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.fx.fx-off { opacity: .5; }
+.sp-box-text { font-size: 15px !important; font-family: var(--font); text-align: center; line-height: 1.2; padding: 2px; }
+
+/* 查詢紀錄 */
+.search-hist { margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.sh-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sh-head b { font-size: 14px; }
+.sh-clear { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.sh-clear:hover { color: var(--bad); }
+.sh-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.sh-item { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 16px; cursor: pointer; }
+.sh-item:hover { border-color: var(--accent); color: var(--accent); }
+/* 首頁介紹：六張功能卡 3×2 */
+.about-grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .about-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .about-grid { grid-template-columns: 1fr; } }
+.about-steps { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .about-steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .about-steps { grid-template-columns: 1fr; } }
