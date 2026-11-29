@@ -456,6 +456,8 @@
       save();
     },
     weakChars: n => weakList(n).map(w => w.ch),
+    // 分享圖用：目前的等級與成長造型
+    badge() { const p = progress(data.xp), th = theme(); return { abs: p.abs, name: th.levels[p.L][0], theme: th.name, svg: th.draw(p.L, 300, true), chars: data.chars }; },
     // 拆字錯字筆記本：拆錯自動加入；在筆記本裡連續答對 3 次就算熟練，自動移出
     bookMiss(ch) { const e = data.splitBook[ch] || (data.splitBook[ch] = [0, 0, 0]); e[0]++; e[1] = 0; e[2] = Date.now(); saveNow(); },
     bookHit(ch) {

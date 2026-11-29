@@ -1,14 +1,25 @@
 {
+  "id": "/",
   "name": "倉頡打字練習",
   "short_name": "倉頡練習",
-  "description": "練習倉頡輸入法：單字練習、文章測驗、字碼查詢",
-  "start_url": "./",
+  "description": "免費倉頡輸入法練習：單字練習、拆字練習、文章測驗、字碼查詢，支援倉頡五代和三代",
+  "lang": "zh-Hant",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#fbfbfa",
   "theme_color": "#c2410c",
+  "categories": ["education", "productivity"],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "文章測驗", "url": "/?tab=test", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "拆字練習", "url": "/?tab=split", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

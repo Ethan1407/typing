@@ -466,13 +466,22 @@ const test = {
       </div>
       ${wrong.size ? `<div><strong>打錯的字</strong>（紅色是你打的，綠色是正確字碼）</div><div class="wrong-list">${wrongHtml}</div>` : '<p>全部正確，太厲害了！</p>'}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" id="resAgain">同一篇再來一次</button>
+        ${s.typed > 0 ? '<button class="btn primary" id="resShare">📸 產生分享圖</button>' : ''}
+        <button class="btn${s.typed > 0 ? '' : ' primary'}" id="resAgain">同一篇再來一次</button>
         <button class="btn" id="resNew">換一篇</button>
         ${wrong.size ? '<button class="btn" id="resDrill">把錯字拿去單字練習</button>' : ''}
       </div>`;
     $('testResult').hidden = false;
     XP.renderHistory();
     $('resAgain').onclick = () => this.reset();
+    if (s.typed > 0) $('resShare').onclick = () => {
+      const b = XP.badge(), d = new Date();
+      openShare({
+        speed: Math.round(s.speed), acc: (s.acc * 100).toFixed(1), ok: s.ok, min: settings.min, cj: settings.cj, best: isBest,
+        lv: b.abs, lvName: b.name, badgeSvg: b.svg, badgeTitle: `Lv.${b.abs} ${b.name}`, badgeSub: `${b.theme} · 已練習 ${b.chars.toLocaleString()} 字`,
+        date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`,
+      });
+    };
     $('resNew').onclick = () => this.generate();
     if (wrong.size) $('resDrill').onclick = () => {
       settings.custom = [...wrong.keys()].join('');
@@ -890,6 +899,103 @@ function splitView(v) {
 }
 
 /* =========================================================
+ * 測驗分享圖：「我的倉頡速度 XX 字/分」（1080×1350，適合 IG／Threads）
+ * ========================================================= */
+const SITE_URL = 'typing-rosy-two.vercel.app';
+const svgToImg = svg => new Promise(ok => {
+  const img = new Image();
+  img.onload = () => ok(img);
+  img.onerror = () => ok(null);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"\s+xmlns=/, 'xmlns='));
+});
+async function makeShareImage(r) {
+  const W = 1080, H = 1350, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif';
+  const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif';
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  // 背景：暖色漸層 + 淡淡的倉頡字根
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#fff7ed'); bg.addColorStop(1, '#ffe4cc');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.save();
+  g.fillStyle = 'rgba(194,65,12,.06)'; g.font = `700 120px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rads = '日月金木水火土竹戈十大中一弓人心手口尸廿山女田卜';
+  for (let i = 0; i < 24; i++) g.fillText(rads[i], 90 + (i % 6) * 180, 110 + Math.floor(i / 6) * 330 + (i % 2) * 120);
+  g.restore();
+  // 白色卡片
+  g.save(); g.shadowColor = 'rgba(120,53,15,.18)'; g.shadowBlur = 50; g.shadowOffsetY = 16;
+  rr(70, 90, W - 140, H - 180, 48); g.fillStyle = '#fff'; g.fill(); g.restore();
+  g.lineWidth = 3; g.strokeStyle = '#fed7aa'; rr(70, 90, W - 140, H - 180, 48); g.stroke();
+  // 品牌
+  rr(130, 150, 92, 92, 22); g.fillStyle = '#c2410c'; g.fill();
+  g.fillStyle = '#fff'; g.font = `700 60px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('倉', 176, 199);
+  g.textAlign = 'left'; g.fillStyle = '#1c1917'; g.font = `700 46px ${FONT}`; g.fillText('倉頡打字練習', 246, 184);
+  g.fillStyle = '#a8a29e'; g.font = `500 28px ${FONT}`; g.fillText(`${r.min} 分鐘文章測驗 · 倉頡${r.cj === '3' ? '三' : '五'}代`, 248, 228);
+  // 主要數字
+  g.textAlign = 'center';
+  g.fillStyle = '#78716c'; g.font = `600 44px ${FONT}`; g.fillText('我的倉頡速度', W / 2, 360);
+  const big = String(r.speed);
+  g.font = `800 300px ${FONT}`;
+  const bw = g.measureText(big).width;
+  const grad = g.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0);
+  grad.addColorStop(0, '#ea580c'); grad.addColorStop(1, '#b91c1c');
+  g.fillStyle = grad; g.fillText(big, W / 2 - 60, 545);
+  g.fillStyle = '#c2410c'; g.font = `700 64px ${FONT}`; g.textAlign = 'left'; g.fillText('字/分', W / 2 - 60 + bw / 2 + 18, 600);
+  g.textAlign = 'center';
+  // 三個小數據
+  const stats = [[r.acc + '%', '正確率'], [String(r.ok), '正確字數'], [r.best ? '🏆' : `Lv.${r.lv}`, r.best ? '新的最佳紀錄' : r.lvName]];
+  stats.forEach(([v, t], i) => {
+    const x = 150 + i * 260;
+    rr(x, 700, 240, 170, 28); g.fillStyle = '#fff7ed'; g.fill();
+    g.fillStyle = '#1c1917'; g.font = `800 64px ${FONT}`; g.fillText(v, x + 120, 780);
+    g.fillStyle = '#a8a29e'; g.font = `500 28px ${FONT}`; g.fillText(t, x + 120, 836);
+  });
+  // 目前的成長造型
+  if (r.badgeSvg) {
+    const img = await svgToImg(r.badgeSvg);
+    if (img) {
+      g.save(); rr(150, 910, 180, 180, 36); g.clip(); g.fillStyle = '#fff7ed'; g.fillRect(150, 910, 180, 180);
+      const s = Math.min(150 / img.width, 150 / img.height);
+      g.drawImage(img, 240 - img.width * s / 2, 1000 - img.height * s / 2, img.width * s, img.height * s); g.restore();
+    }
+  }
+  g.textAlign = 'left';
+  g.fillStyle = '#1c1917'; g.font = `700 40px ${FONT}`; g.fillText(r.badgeTitle, 362, 975);
+  g.fillStyle = '#78716c'; g.font = `500 30px ${FONT}`; g.fillText(r.badgeSub, 362, 1025);
+  // 底部
+  g.strokeStyle = '#fde3cf'; g.lineWidth = 2; g.beginPath(); g.moveTo(130, 1135); g.lineTo(W - 130, 1135); g.stroke();
+  g.fillStyle = '#c2410c'; g.font = `700 36px ${FONT}`; g.fillText('一起來挑戰 →', 130, 1192);
+  g.fillStyle = '#1c1917'; g.font = `600 34px ${FONT}`; g.fillText(SITE_URL, 130, 1240);
+  g.textAlign = 'right'; g.fillStyle = '#a8a29e'; g.font = `500 28px ${FONT}`; g.fillText(r.date, W - 130, 1240);
+  return c;
+}
+async function openShare(r) {
+  const box = $('shareView');
+  box.hidden = false;
+  $('shareImg').removeAttribute('src');
+  $('shareImg').alt = '產生中…';
+  const canvas = await makeShareImage(r);
+  const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+  const url = URL.createObjectURL(blob);
+  $('shareImg').src = url;
+  $('shareImg').alt = `我的倉頡速度 ${r.speed} 字/分`;
+  const text = `我的倉頡速度是 ${r.speed} 字/分（正確率 ${r.acc}%）！來挑戰看看 👉 https://${SITE_URL}/`;
+  const file = new File([blob], `倉頡速度-${r.speed}字每分.png`, { type: 'image/png' });
+  const canShareFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('shareNative').hidden = !canShareFile;
+  $('shareNative').onclick = () => navigator.share({ files: [file], text, title: '我的倉頡速度' }).catch(() => {});
+  $('shareDownload').onclick = () => { const a = Object.assign(document.createElement('a'), { href: url, download: file.name }); document.body.appendChild(a); a.click(); a.remove(); };
+  $('shareCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $('shareCopy').textContent = '✓ 已複製'; } catch { prompt('複製這段文字：', text); }
+    setTimeout(() => { $('shareCopy').textContent = '📋 複製文字和網址'; }, 1600);
+  };
+}
+$('shareClose').addEventListener('click', () => { $('shareView').hidden = true; });
+$('shareView').addEventListener('click', e => { if (e.target.id === 'shareView') $('shareView').hidden = true; });
+
+/* =========================================================
  * 介面串接
  * ========================================================= */
 let activeTab = 'drill';
@@ -1129,6 +1235,21 @@ $('searchResult').addEventListener('click', e => {
 });
 
 // 網址參數：/?q=字 直接查詢，/?practice=字 直接練習這些字（給單字頁的按鈕用）
+/* ---------- PWA：可以安裝到手機桌面 ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('optInstall').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('optInstall').hidden = true; });
+if (!standalone() && isIOS) { $('optInstall').hidden = false; }
+$('optInstall').addEventListener('click', async () => {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('optInstall').hidden = true; }
+  else if (isIOS) alert(['在 iPhone／iPad 安裝：', '1. 用 Safari 打開這個網站', '2. 點下方的「分享」按鈕', '3. 選「加入主畫面」'].join(String.fromCharCode(10)));
+});
+
 function applyUrlParams() {
   const p = new URLSearchParams(location.search);
   const q = (p.get('q') || '').trim(), practice = (p.get('practice') || '').trim();
@@ -1141,6 +1262,8 @@ function applyUrlParams() {
     switchTab('search');
     $('searchInput').value = q;
     doSearch();
+  } else if (['drill', 'test', 'split', 'search', 'me'].includes(p.get('tab'))) {
+    switchTab(p.get('tab')); // 桌面捷徑：直接打開某個分頁
   }
 }
 

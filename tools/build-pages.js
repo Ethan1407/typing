@@ -12,7 +12,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 // 讀入網頁用的資料檔（它們是給瀏覽器用的 window.XXX = ...）
 const sandbox = { window: {} };
-for (const f of ['data/cangjie-dict.js', 'data/cangjie3-dict.js', 'data/texts.js']) {
+for (const f of ['data/cangjie-dict.js', 'data/cangjie3-dict.js', 'data/texts.js', 'data/split.js', 'data/zigen.js']) {
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sandbox);
 }
 const W = sandbox.window;
@@ -33,6 +33,39 @@ const RADICAL = {
   n: '弓', o: '人', p: '心', q: '手', r: '口', s: '尸', t: '廿', u: '山', v: '女', w: '田', x: '難', y: '卜', z: '重',
 };
 const rad = code => [...code].map(l => RADICAL[l]).join('');
+
+// 拆字圖解（字首＋字身），資料來自 data/split.js；字碼對不上就不顯示
+const SPLIT5 = new Map((W.CJ_SPLIT && W.CJ_SPLIT['5'] || '').split('\n').filter(Boolean).map(l => {
+  const [c, s] = l.split('\t');
+  return [c, s.split(';').map(p => { const [part, code, mark, g] = p.split(','); return { part, code, mark: [...mark].map(Number), g: +g }; })];
+}));
+const SPECIAL = new Map((W.CJ_RULES || []).flatMap(r => (r.special || []).map(s => [s.ch, { ...s, rule: r.title }])));
+const radSpan = (l, cls) => `<span class="sp-r ${cls}">${RADICAL[l]}<small>${l.toUpperCase()}</small></span>`;
+function splitSection(ch, main) {
+  const parts = SPLIT5.get(ch);
+  const sp = SPECIAL.get(ch);
+  const ok = parts && parts.map(p => [...p.code].filter((_, i) => p.mark[i]).join('')).join('') === main;
+  let html = '';
+  if (ok) {
+    const groups = [0, 1].map(g => parts.filter(p => p.g === g));
+    const box = p => `<div class="sp-part g${p.g}"><div class="sp-box">${p.part}</div><div class="sp-rads">${[...p.code].map((l, i) => radSpan(l, p.mark[i] ? 'on' : 'off')).join('')}</div></div>`;
+    const eq = groups.filter(g => g.length).map(g => g.map(box).join('<span class="sp-op">+</span>')).join('<span class="sp-op">+</span>');
+    const taken = g => groups[g].flatMap(p => [...p.code].filter((_, i) => p.mark[i]));
+    const name = g => groups[g].map(p => p.part).join('');
+    const omitted = parts.filter(p => p.mark.includes(0));
+    html += `<div class="sp"><div class="sp-eq"><div class="sp-box sp-whole">${ch}</div><span class="sp-op">=</span>${eq}</div>
+      <div class="sp-final">${[0, 1].filter(g => taken(g).length).map(g => `<div class="sp-grp g${g}"><b class="sp-lab">${g ? '字身' : '字首'}</b>${taken(g).map(l => radSpan(l, 'on')).join('')}</div>`).join('')}</div></div>
+      <p class="zi-note">「${ch}」可以拆成字首「${name(0)}」和字身「${name(1)}」。字首取首、尾碼：${taken(0).map(l => RADICAL[l]).join('')}；字身取首、次、尾碼：${taken(1).map(l => RADICAL[l]).join('')}。${omitted.length ? `中間的字根（劃掉的部分）省略不打，` : ''}合起來就是 ${up(main)}。</p>`;
+  } else if (!sp) {
+    html += `<p class="zi-note">「${ch}」依字形順序拆成 ${[...main].map(l => RADICAL[l]).join('、')}，共 ${main.length} 碼。</p>`;
+  }
+  if (sp) {
+    html += `<div class="sp-note"><b>特殊拆法：${sp.rule}</b><div class="sp-special"><div class="sp-box sp-whole">${ch}</div><div class="sp-cmp">
+      <div class="sp-wrong"><b>✗</b>${[...sp.wrong].map(l => radSpan(l, 'off')).join('')}</div>
+      <div class="sp-right"><b>✓</b>${[...main].map(l => radSpan(l, 'on')).join('')}</div><p>${sp.why}</p></div></div></div>`;
+  }
+  return `<h2>「${ch}」怎麼拆</h2>${html}<p class="zi-note">想了解更多拆字規則，可以到網站的 <a href="/?tab=split">拆字練習</a> 看「拆字規則」和「字根表」。</p>`;
+}
 const up = code => code.toUpperCase();
 
 // 要產生頁面的字：常用字 + 練習文章裡的字 + 難拆字（兩版碼表都要有）
@@ -159,6 +192,7 @@ function charPage(ch, i) {
         ${[...main].map((l, k) => `<li>第 ${k + 1} 碼按 <kbd>${up(l)}</kbd>（字根「${RADICAL[l]}」）</li>`).join('')}
         <li>按空白鍵送出，就會打出「${ch}」。</li>
       </ol>
+      ${splitSection(ch, main)}
       ${c5.length > 1 ? `<p class="zi-note">「${ch}」在倉頡五代還可以打成：${c5.slice(1).map(c => `${up(c)}（${rad(c)}）`).join('、')}。</p>` : ''}
       ${c3.length && !same3 ? `<p class="zi-note">如果你用的是倉頡三代（例如部分 Windows 內建倉頡），請打 ${c3.map(c => `${up(c)}（${rad(c)}）`).join(' 或 ')}。</p>` : ''}
 

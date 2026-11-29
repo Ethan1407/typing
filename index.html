@@ -30,7 +30,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#c2410c">
-  <link rel="stylesheet" href="style.css?v=202611290649">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="倉頡練習">
+  <link rel="stylesheet" href="style.css?v=202611290656">
   <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -39,7 +42,7 @@
 </head>
 <body>
   <header class="topbar" data-nosnippet>
-    <h1 class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></h1>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">倉</span><h1 class="brand-title">倉頡打字練習</h1><span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></div>
     <nav class="tabs" role="tablist">
       <button class="tab active" role="tab" aria-selected="true" data-tab="drill">單字練習</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="test">文章測驗</button>
@@ -66,6 +69,7 @@
         <label class="switch"><input type="checkbox" id="optBlind"> 盲打模式（隱藏螢幕鍵盤）</label>
         <label class="switch"><input type="checkbox" id="optSound"> 打字音效</label>
         <label class="switch"><input type="checkbox" id="optDark"> 深色模式</label>
+        <button class="btn install-btn" id="optInstall" hidden>📲 安裝到手機／電腦桌面</button>
         <label class="goal-set">⌨️ 倉頡版本
           <select id="optCj"><option value="5">五代</option><option value="3">三代</option></select>
         </label>
@@ -330,11 +334,26 @@
     </div>
   </footer>
 
-  <script src="data/cangjie-dict.js?v=202611290649"></script>
-  <script src="data/texts.js?v=202611290649"></script>
-  <script src="data/zigen.js?v=202611290649"></script>
-  <script src="data/split.js?v=202611290649"></script>
+  <script src="data/cangjie-dict.js?v=202611290656"></script>
+  <script src="data/texts.js?v=202611290656"></script>
+  <script src="data/zigen.js?v=202611290656"></script>
+  <script src="data/split.js?v=202611290656"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
+
+  <!-- 測驗分享圖 -->
+  <div class="share-view" id="shareView" hidden data-nosnippet>
+    <div class="share-card" role="dialog" aria-label="分享我的倉頡速度">
+      <button class="stage-close" id="shareClose" aria-label="關閉">✕</button>
+      <h3>分享我的倉頡速度</h3>
+      <img id="shareImg" alt="">
+      <div class="share-btns">
+        <button class="btn primary" id="shareNative" hidden>📤 分享</button>
+        <button class="btn primary" id="shareDownload">⬇️ 下載圖片</button>
+        <button class="btn" id="shareCopy">📋 複製文字和網址</button>
+      </div>
+      <p class="share-tip">下載後可以直接發到 IG 限時動態、貼文或 Threads。</p>
+    </div>
+  </div>
 
   <!-- 成長之路：查看已解鎖的造型 -->
   <div class="stage-view" id="stageView" data-nosnippet hidden>
@@ -348,11 +367,11 @@
     </div>
   </div>
 
-  <script src="themes.js?v=202611290649"></script>
-  <script src="themes2.js?v=202611290649"></script>
-  <script src="themes3.js?v=202611290649"></script>
-  <script src="themes4.js?v=202611290649"></script>
-  <script src="progress.js?v=202611290649"></script>
-  <script src="app.js?v=202611290649"></script>
+  <script src="themes.js?v=202611290656"></script>
+  <script src="themes2.js?v=202611290656"></script>
+  <script src="themes3.js?v=202611290656"></script>
+  <script src="themes4.js?v=202611290656"></script>
+  <script src="progress.js?v=202611290656"></script>
+  <script src="app.js?v=202611290656"></script>
 </body>
 </html>

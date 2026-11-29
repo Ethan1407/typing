@@ -875,3 +875,15 @@ html { scrollbar-gutter: stable; }
   margin-left: calc((100% - var(--ww)) / 2);
 }
 .split-book-act { margin-top: 14px; display: flex; justify-content: center; }
+
+/* 測驗分享圖 */
+.share-view { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 16px; }
+.share-view[hidden] { display: none; }
+.share-card { position: relative; background: var(--surface); border-radius: 18px; padding: 20px; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: center; animation: stageIn .25s ease; }
+.share-card h3 { margin: 0 0 12px; font-size: 18px; }
+.share-card img { width: 100%; aspect-ratio: 1080 / 1350; border-radius: 12px; background: var(--surface-2); display: block; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.share-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.share-tip { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.brand-title { margin: 0; font-size: 18px; font-weight: 700; }
+.install-btn { width: 100%; justify-content: center; }
+.zi-note a { color: var(--accent); }
