@@ -24,6 +24,8 @@ const settings = Object.assign(
     catch { try { if (raw) localStorage.setItem('cj-settings-broken-' + Date.now(), raw); } catch { /* 忽略 */ } return {}; }
   })()
 );
+// 新欄位：鍵盤提示（原本和字碼提示綁在一起，舊使用者沿用原本的選擇）
+if (typeof settings.drillKbHint !== 'boolean') settings.drillKbHint = settings.drillHint !== false;
 const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
 
 /* ---------- 碼表：倉頡五代 / 三代 可切換 ---------- */
@@ -210,7 +212,7 @@ const drill = {
     }
     $('drillSlots').innerHTML = html;
     const nextL = code[this.buf.length];
-    kb.setNext(showAll || this.charErr >= 2 ? nextL : null);
+    kb.setNext(settings.drillKbHint || this.revealed || this.charErr >= 2 ? nextL : null);
 
     const acc = this.keysAll ? Math.round(this.keysOk / this.keysAll * 100) : 100;
     const avg = this.times.length ? this.times.reduce((a, b) => a + b, 0) / this.times.length / 1000 : 0;
@@ -667,6 +669,8 @@ $('optDark').addEventListener('change', e => {
 // 單字練習設定
 $('drillHint').checked = settings.drillHint;
 $('drillHint').addEventListener('change', e => { settings.drillHint = e.target.checked; saveSettings(); e.target.blur(); drill.render(); });
+$('drillKbHint').checked = settings.drillKbHint;
+$('drillKbHint').addEventListener('change', e => { settings.drillKbHint = e.target.checked; saveSettings(); e.target.blur(); drill.render(); });
 document.querySelectorAll('#drillSet button').forEach(b => b.addEventListener('click', () => {
   settings.set = b.dataset.set; saveSettings(); syncDrillUI(); b.blur(); drill.reset();
 }));
