@@ -724,11 +724,11 @@ const splitQuiz = {
     this.bookMsg = '';
     if (right) {
       this.ok++; this.streak++; XP.bonus(this.mode() === 'type' ? 2 : 1); sfx('ok');
-      if (XP.bookHas(this.cur)) this.bookMsg = XP.bookHit(this.cur) ? '🎉 連續答對 3 次，已經熟練，移出錯字筆記本' : '筆記本裡的字：再連續答對幾次就會移出';
+      if (XP.bookHas(this.cur)) this.bookMsg = XP.bookHit(this.cur) ? '🎉 連續答對 3 次，已經熟練，移出拆字筆記本' : '筆記本裡的字：再連續答對幾次就會移出';
     } else {
       this.streak = 0; sfx('bad');
       XP.bookMiss(this.cur);
-      this.bookMsg = '📒 已加入錯字筆記本，之後可以在「錯字筆記本」重點練習';
+      this.bookMsg = '📒 拆錯的字已自動加入拆字筆記本，之後可以重點練習';
     }
     this.render();
   },
@@ -771,9 +771,11 @@ const splitQuiz = {
       }).join('');
     }
     $('splitTeach').hidden = !this.answered;
-    $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${this.bookMsg ? `<p class="split-book-msg">${this.bookMsg}</p>` : ''}${renderSplit(this.cur)}` : '';
+    $('splitTeach').innerHTML = this.answered ? `<div class="split-verdict ${this.right ? 'ok' : 'bad'}">${this.right ? '答對了！' : '答錯了，正確答案是 ' + toRadicals(right)}<span class="code-alt">${right.toUpperCase()}</span></div>${this.bookMsg ? `<p class="split-book-msg">${this.bookMsg}</p>` : ''}${renderSplit(this.cur)}<div class="split-book-act">${XP.bookHas(this.cur)
+      ? `<button class="btn" data-book="del">✓ 已在拆字筆記本（點一下移除）</button>`
+      : `<button class="btn" data-book="add">📒 加入拆字筆記本</button>`}</div>` : '';
     const emptyBook = settings.splitSet === 'book' && !XP.bookList().some(e => DICT.has(e.ch));
-    $('splitAsk').textContent = emptyBook && !this.answered ? '錯字筆記本目前是空的，先用常用 300 字練習；答錯的字會自動加進筆記本'
+    $('splitAsk').textContent = emptyBook && !this.answered ? '拆字筆記本目前是空的，先用常用 300 字練習；答錯的字會自動加進筆記本'
       : this.answered ? '按空白鍵看下一個字'
       : type ? '這個字由哪些字根組成？用鍵盤打出來，按空白鍵送出（Backspace 刪除、Esc 看答案）' : '這個字由哪些字根組成？按 1–4 或點選答案';
     $('splitNext').textContent = this.answered ? '下一個字 →' : '跳過 →';
@@ -809,15 +811,15 @@ function renderBook() {
   const list = XP.bookList().filter(e => DICT.has(e.ch));
   $('splitBook').innerHTML = `
     <div class="book-head">
-      <div><h3>📒 錯字筆記本（${list.length} 字）</h3><p>拆字練習答錯的字會自動存在這裡。在重點練習中<b>連續答對 3 次</b>就算熟練，會自動移出；也可以手動移除。</p></div>
+      <div><h3>📒 拆字筆記本（${list.length} 字）</h3><p>拆錯的字會自動存在這裡，答完題目也可以按「加入拆字筆記本」把想多練的字收進來。在重點練習中<b>連續答對 3 次</b>就算熟練，會自動移出；也可以手動移除。</p></div>
       <button class="btn primary" id="bookPractice" ${list.length ? '' : 'disabled'}>開始重點練習 →</button>
     </div>
     ${list.length ? `<div class="book-grid">${list.map(e => `
       <div class="book-card">
         <button class="book-del" data-del="${e.ch}" title="從筆記本移除" aria-label="移除「${e.ch}」">✕</button>
         ${renderSplit(e.ch, true)}
-        <div class="book-meta"><span>拆錯 ${e.miss} 次</span><span class="book-dots" title="連續答對 ${e.streak} / 3">${[0, 1, 2].map(i => `<i class="${i < e.streak ? 'on' : ''}"></i>`).join('')}</span></div>
-      </div>`).join('')}</div>` : '<p class="empty">目前沒有拆錯的字，很厲害！去「拆字練習」挑戰看看吧。</p>'}`;
+        <div class="book-meta"><span>${e.miss ? `拆錯 ${e.miss} 次` : '自己加入'}</span><span class="book-dots" title="連續答對 ${e.streak} / 3">${[0, 1, 2].map(i => `<i class="${i < e.streak ? 'on' : ''}"></i>`).join('')}</span></div>
+      </div>`).join('')}</div>` : '<p class="empty">筆記本還是空的。拆錯的字會自動加進來，也可以在答完題目後按「加入拆字筆記本」。</p>'}`;
 }
 function renderZigen() {
   loadZigenStrokes();
@@ -952,6 +954,12 @@ document.addEventListener('keydown', e => {
 // 分頁
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { backTo = null; $('backBtn').hidden = true; switchTab(t.dataset.tab); }));
 $('xpChip').addEventListener('click', () => switchTab('me'));
+$('splitTeach').addEventListener('click', e => {
+  const b = e.target.closest('[data-book]'); if (!b) return;
+  if (b.dataset.book === 'add') XP.bookAdd(splitQuiz.cur); else XP.bookRemove(splitQuiz.cur);
+  splitQuiz.bookMsg = b.dataset.book === 'add' ? '📒 已加入拆字筆記本' : '已從拆字筆記本移除';
+  splitQuiz.render();
+});
 $('splitOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (b) { splitQuiz.choose(+b.dataset.opt); b.blur(); } });
 $('splitNext').addEventListener('click', e => { e.target.blur(); splitQuiz.next(); });
 $('splitViewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) splitView(b.dataset.view); });

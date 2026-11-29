@@ -874,3 +874,4 @@ html { scrollbar-gutter: stable; }
   width: var(--ww);
   margin-left: calc((100% - var(--ww)) / 2);
 }
+.split-book-act { margin-top: 14px; display: flex; justify-content: center; }
