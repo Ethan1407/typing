@@ -966,3 +966,5 @@ html { scrollbar-gutter: stable; }
 .slot.done[data-pc] small { color: rgba(255,255,255,.85); }
 .sp-part[data-pc] .sp-box { border-color: var(--pc); color: var(--pc); }
 .sp-part[data-pc] .sp-r.on { color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); }
+.fx-pic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fx-shape { font-size: 13px; font-weight: 600; color: var(--text); }

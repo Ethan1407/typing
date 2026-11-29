@@ -753,7 +753,7 @@ function renderRules() {
       ${r.fixed ? `<div class="rule-fixed">${r.fixed.map(([shape, code, ex, note, ver]) => `
         <div class="fx${ver && ver !== (settings.cj === '3' ? '3' : '5') ? ' fx-off' : ''}">
           ${ver ? `<span class="fx-ver">只有${ver === '3' ? '三' : '五'}代</span>` : ''}
-          ${(window.ZIGEN_HL || {})['fx|' + shape] ? `<div class="fx-pic">${shapePic(...window.ZIGEN_HL['fx|' + shape])}</div>` : `<div class="sp-box">${shape}</div>`}
+          ${(window.ZIGEN_HL || {})['fx|' + shape] ? `<div class="fx-pic">${shapePic(...window.ZIGEN_HL['fx|' + shape])}<small class="fx-shape">${shape}</small></div>` : `<div class="sp-box">${shape}</div>`}
           <div class="fx-code">${[...code].map(l => radSpan(l, 'on')).join('')}</div>
           <div class="fx-ex">${[...ex].filter(c => DICT.has(c)).map(look).join('')}</div>
           ${note ? `<small class="fx-note">${note}</small>` : ''}
@@ -948,6 +948,7 @@ function splitView(v) {
   if (v === 'book') renderBook();
   $('splitSet').hidden = v !== 'quiz';
   $('splitModeSeg').hidden = v !== 'quiz';
+  $('splitLevel').hidden = v !== 'quiz';
   splitKb();
   if (v === 'table') renderZigen();
   if (v === 'rules') { renderRules(); ruleNavInit(); }
