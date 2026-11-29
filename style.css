@@ -855,3 +855,14 @@ main.wide { max-width: 1320px; }
 .about-steps { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 900px) { .about-steps { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .about-steps { grid-template-columns: 1fr; } }
+.fx-pic .zg-pic { width: 64px; height: 64px; background: var(--surface); }
+
+/* 換分頁時，捲軸出現／消失不要讓整個版面左右跳動 */
+html { scrollbar-gutter: stable; }
+/* 拆字分頁一律用寬版面，練習卡片置中 */
+#splitQuiz { max-width: 948px; margin: 0 auto; }
+/* JS 還沒畫好鍵盤前先保留高度，避免版面往下跳 */
+.keyboard:empty { min-height: 286px; }
+#drillMsg:empty { min-height: 20px; }
+@media (max-width: 720px) { .keyboard:empty { min-height: 207px; } }
+#drillQueue:empty { min-height: 51px; }

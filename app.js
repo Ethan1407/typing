@@ -31,10 +31,24 @@ const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stri
 /* ---------- 碼表：倉頡五代 / 三代 可切換 ---------- */
 const DICT = new Map();      // 字 -> [字碼...]
 const CODE2CH = new Map();   // 字碼 -> [字...]
+// 三代碼表比較大，只有選三代的人才下載（不會改動使用者的設定）
+let cj3Loading = null;
+function ensureCj3() {
+  if (window.CJ3_RAW) return Promise.resolve();
+  if (!cj3Loading) cj3Loading = new Promise((ok, fail) => {
+    const own = [...document.scripts].find(s => /app\.js/.test(s.src));
+    const v = own && own.src.includes('?') ? own.src.slice(own.src.indexOf('?')) : '';
+    const s = document.createElement('script');
+    s.src = 'data/cangjie3-dict.js' + v;
+    s.onload = ok; s.onerror = () => { cj3Loading = null; fail(); };
+    document.head.appendChild(s);
+  });
+  return cj3Loading;
+}
 function loadDict() {
   DICT.clear(); CODE2CH.clear();
-  if (settings.cj === '3' && !window.CJ3_RAW) settings.cj = '5';
-  const raw = settings.cj === '3' ? window.CJ3_RAW : window.CJ_RAW;
+  // 三代碼表還沒下載完時先用五代顯示，下載完會自動換過來；settings.cj 保持使用者的選擇
+  const raw = settings.cj === '3' && window.CJ3_RAW ? window.CJ3_RAW : window.CJ_RAW;
   for (const line of raw.split('\n')) {
     const ch = String.fromCodePoint(line.codePointAt(0));
     const codes = line.slice(ch.length).split(',');
@@ -642,6 +656,7 @@ function specialNote(ch) {
   return s ? `<div class="sp-note"><b>特殊拆法：${s.rule}</b>${specialHtml(s)}</div>` : '';
 }
 function renderRules() {
+  loadZigenStrokes();
   const look = c => `<button class="zg-ex" data-look="${c}" title="查詢「${c}」">${c}<small>${toRadicals(codesOf(c)[0] || '')}</small></button>`;
   const nav = `<nav class="rule-nav" aria-label="拆字規則目錄"><b>目錄</b>${window.CJ_RULES.map((r, i) =>
     `<a href="#rule-${i + 1}" data-rule="${i + 1}"><span>${i + 1}</span>${r.title.replace(/（.*?）|：.*$/g, '')}</a>`).join('')}</nav>`;
@@ -659,7 +674,7 @@ function renderRules() {
       ${r.fixed ? `<div class="rule-fixed">${r.fixed.map(([shape, code, ex, note, ver]) => `
         <div class="fx${ver && ver !== (settings.cj === '3' ? '3' : '5') ? ' fx-off' : ''}">
           ${ver ? `<span class="fx-ver">只有${ver === '3' ? '三' : '五'}代</span>` : ''}
-          <div class="sp-box${[...shape].length > 1 ? ' sp-box-text' : ''}">${shape}</div>
+          ${(window.ZIGEN_HL || {})['fx|' + shape] ? `<div class="fx-pic">${shapePic(...window.ZIGEN_HL['fx|' + shape])}</div>` : `<div class="sp-box">${shape}</div>`}
           <div class="fx-code">${[...code].map(l => radSpan(l, 'on')).join('')}</div>
           <div class="fx-ex">${[...ex].filter(c => DICT.has(c)).map(look).join('')}</div>
           ${note ? `<small class="fx-note">${note}</small>` : ''}
@@ -782,7 +797,11 @@ function loadZigenStrokes() {
   const v = own && own.src.includes('?') ? own.src.slice(own.src.indexOf('?')) : '';
   const s = document.createElement('script');
   s.src = 'data/zigen-strokes.js' + v;
-  s.onload = () => { if (settings.splitView === 'table' && activeTab === 'split') renderZigen(); };
+  s.onload = () => {
+    if (activeTab !== 'split') return;
+    if (settings.splitView === 'table') renderZigen();
+    if (settings.splitView === 'rules') { const y = window.scrollY; renderRules(); ruleNavInit(); window.scrollTo(0, y); }
+  };
   document.head.appendChild(s);
 }
 function renderBook() {
@@ -846,7 +865,7 @@ function splitView(v) {
   if (v === 'book') renderBook();
   $('splitSet').hidden = v !== 'quiz';
   $('splitModeSeg').hidden = v !== 'quiz';
-  document.querySelector('main').classList.toggle('wide', v !== 'quiz');
+  document.querySelector('main').classList.add('wide');
   splitKb();
   if (v === 'table') renderZigen();
   if (v === 'rules') { renderRules(); ruleNavInit(); }
@@ -858,7 +877,7 @@ function splitView(v) {
 let activeTab = 'drill';
 function switchTab(name) {
   activeTab = name;
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t.dataset.tab === name); t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'); });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   $('keyboard').hidden = name === 'search' || name === 'me' || name === 'split' || !!settings.blind;
   document.querySelector('main').classList.remove('wide');
@@ -942,7 +961,10 @@ $('splitModeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   settings.splitMode = b.dataset.mode; saveSettings(); b.blur();
   segSelect('splitModeSeg', 'mode', b.dataset.mode);
-  splitKb(); splitQuiz.next();
+  splitKb();
+  // 切換作答方式時保留同一題，只清掉還沒送出的輸入
+  if (!splitQuiz.cur) splitQuiz.next();
+  else { if (!splitQuiz.answered) { splitQuiz.typed = ''; splitQuiz.chosen = -1; } splitQuiz.render(); }
 });
 segSelect('splitModeSeg', 'mode', splitQuiz.mode());
 $('splitBook').addEventListener('click', e => {
@@ -1009,12 +1031,20 @@ const showCjVersion = () => {
 };
 $('optCj').value = settings.cj;
 showCjVersion();
-$('optCj').addEventListener('change', e => {
-  settings.cj = e.target.value; saveSettings(); e.target.blur();
+function applyCj() {
   loadDict(); showCjVersion();
   drill.reset(); test.reset();
-  if ($('searchInput').value.trim()) doSearch();
+  if (splitQuiz.cur) splitQuiz.next();
+  if (activeTab === 'split' && settings.splitView && settings.splitView !== 'quiz') splitView(settings.splitView);
+  if ($('searchInput').value.trim()) doSearch(true);
+}
+$('optCj').addEventListener('change', e => {
+  settings.cj = e.target.value; saveSettings(); e.target.blur();
+  if (settings.cj === '3' && !window.CJ3_RAW) ensureCj3().then(applyCj, () => alert('三代碼表下載失敗，請檢查網路後再試一次'));
+  else applyCj();
 });
+// 上次選的是三代：背景下載三代碼表，下載完再換過來
+if (settings.cj === '3' && !window.CJ3_RAW) ensureCj3().then(applyCj, () => {});
 $('optGoal').value = String(XP.getGoal());
 $('optGoal').addEventListener('change', e => { XP.setGoal(Number(e.target.value)); e.target.blur(); });
 

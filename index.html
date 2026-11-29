@@ -30,7 +30,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#c2410c">
-  <link rel="stylesheet" href="style.css?v=202611290622">
+  <link rel="stylesheet" href="style.css?v=202611290636">
   <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -41,11 +41,11 @@
   <header class="topbar" data-nosnippet>
     <h1 class="brand"><span class="brand-mark">倉</span>倉頡打字練習 <span class="cj-badge" id="cjBadge" title="目前使用的倉頡版本，可在設定切換">五代</span></h1>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="drill">單字練習</button>
-      <button class="tab" data-tab="test">文章測驗</button>
-      <button class="tab" data-tab="split">拆字練習</button>
-      <button class="tab" data-tab="search">字碼查詢</button>
-      <button class="tab" data-tab="me">個人中心</button>
+      <button class="tab active" role="tab" aria-selected="true" data-tab="drill">單字練習</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="test">文章測驗</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="split">拆字練習</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="search">字碼查詢</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="me">個人中心</button>
     </nav>
     <button class="xp-chip" id="xpChip" data-goto="me">
       <span class="xp-tree" id="xpChipTree"></span>
@@ -329,11 +329,10 @@
     </div>
   </footer>
 
-  <script src="data/cangjie-dict.js?v=202611290622"></script>
-  <script src="data/cangjie3-dict.js?v=202611290622"></script>
-  <script src="data/texts.js?v=202611290622"></script>
-  <script src="data/zigen.js?v=202611290622"></script>
-  <script src="data/split.js?v=202611290622"></script>
+  <script src="data/cangjie-dict.js?v=202611290636"></script>
+  <script src="data/texts.js?v=202611290636"></script>
+  <script src="data/zigen.js?v=202611290636"></script>
+  <script src="data/split.js?v=202611290636"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 成長之路：查看已解鎖的造型 -->
@@ -348,10 +347,11 @@
     </div>
   </div>
 
-  <script src="themes.js?v=202611290622"></script>
-  <script src="themes2.js?v=202611290622"></script>
-  <script src="themes3.js?v=202611290622"></script>
-  <script src="progress.js?v=202611290622"></script>
-  <script src="app.js?v=202611290622"></script>
+  <script src="themes.js?v=202611290636"></script>
+  <script src="themes2.js?v=202611290636"></script>
+  <script src="themes3.js?v=202611290636"></script>
+  <script src="themes4.js?v=202611290636"></script>
+  <script src="progress.js?v=202611290636"></script>
+  <script src="app.js?v=202611290636"></script>
 </body>
 </html>
