@@ -20,13 +20,29 @@ const settings = Object.assign(
   (() => {
     // 設定讀不懂時保留原文（不覆蓋），改用預設值；欄位只能新增，不要改名
     let raw = null;
-    try { raw = localStorage.getItem('cj-settings'); const o = JSON.parse(raw); return o && typeof o === 'object' ? o : {}; }
-    catch { try { if (raw) localStorage.setItem('cj-settings-broken-' + Date.now(), raw); } catch { /* 忽略 */ } return {}; }
+    const parse = r => { const o = JSON.parse(r); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; };
+    try { raw = localStorage.getItem('cj-settings'); const o = raw && parse(raw); if (o) return o; if (!raw) return {}; throw 0; }
+    catch {
+      try { if (raw) localStorage.setItem('cj-settings-broken-' + Date.now(), raw); } catch { /* 忽略 */ }
+      try { return parse(localStorage.getItem('cj-settings-backup')) || {}; } catch { return {}; } // 讀不懂就改用每日備份
+    }
   })()
 );
 // 新欄位：鍵盤提示（原本和字碼提示綁在一起，舊使用者沿用原本的選擇）
 if (typeof settings.drillKbHint !== 'boolean') settings.drillKbHint = settings.drillHint !== false;
-const saveSettings = () => { try { localStorage.setItem('cj-settings', JSON.stringify(settings)); } catch { /* 忽略 */ } };
+// 存設定前先合併目前存的設定：別的分頁或新版程式加的欄位都會保留
+const saveSettings = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('cj-settings') || '{}');
+    if (stored && typeof stored === 'object') for (const k of Object.keys(stored)) if (!(k in settings)) settings[k] = stored[k];
+    localStorage.setItem('cj-settings', JSON.stringify(settings));
+  } catch { /* 忽略 */ }
+};
+// 別的分頁改了設定（例如查詢紀錄），這個分頁也跟著更新，避免互相蓋掉
+window.addEventListener('storage', e => {
+  if (e.key !== 'cj-settings' || !e.newValue) return;
+  try { const o = JSON.parse(e.newValue); if (o && typeof o === 'object') Object.assign(settings, o); } catch { /* 忽略 */ }
+});
 
 /* ---------- 碼表：倉頡五代 / 三代 可切換 ---------- */
 const DICT = new Map();      // 字 -> [字碼...]

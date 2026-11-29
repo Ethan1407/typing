@@ -97,14 +97,40 @@
     if (data.xp > 0 || data.total > 0) {
       ls.set(BACKUP_KEY, JSON.stringify(data));
       ls.set(BACKUP_KEY + '-day', dayKey());
+      const st = ls.get('cj-settings');
+      if (parseSave(st)) ls.set('cj-settings-backup', st);
     }
   }
   backup();
 
-  let saveTimer = 0;
-  const saveNow = () => { ls.set(KEY, JSON.stringify(data)); };
+  let saveTimer = 0, warnedFull = false, importing = false;
+  // 寫入前先讀一次目前存的資料：存檔裡有、但這個分頁不認得的欄位（例如別的分頁用新版程式加的）一律保留，絕不刪掉
+  const saveNow = () => {
+    clearTimeout(saveTimer); saveTimer = 0;
+    if (importing) return; // 正在匯入備份：不要把舊資料寫回去
+    const stored = parseSave(ls.get(KEY));
+    if (stored) for (const k of Object.keys(stored)) if (!(k in data)) data[k] = stored[k];
+    if (!ls.set(KEY, JSON.stringify(data)) && !warnedFull) {
+      warnedFull = true;
+      alert('瀏覽器的儲存空間不足，練習紀錄可能沒有存到。請到「個人中心」按「匯出備份」把紀錄存下來。');
+    }
+  };
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); };
+  // 關閉、重新整理、切到別的 App（手機）時立刻存檔
   window.addEventListener('beforeunload', saveNow);
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+  // 同時開好幾個分頁：別的分頁存檔時，這個分頁改用最新的資料，避免舊分頁把新資料蓋掉
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY || !e.newValue) return;
+    const fresh = parseSave(e.newValue);
+    if (!fresh) return;
+    clearTimeout(saveTimer); saveTimer = 0;
+    data = normalize(fresh);
+    renderChip(); renderGoal();
+    $('xpChipCoins').textContent = data.coins.toLocaleString();
+    if (panelOpen()) renderPanel();
+  });
   function today() {
     const k = dayKey();
     if (!data.days[k]) {
@@ -609,6 +635,8 @@
     ls.set(KEY, JSON.stringify(normalize(incoming)));
     if (pack.settings && typeof pack.settings === 'object') ls.set('cj-settings', JSON.stringify(pack.settings));
     window.removeEventListener('beforeunload', saveNow); // 避免重新整理時把舊資料存回去
+    window.removeEventListener('pagehide', saveNow);
+    importing = true;
     location.reload();
   });
 
@@ -616,6 +644,7 @@
     if (!confirm('確定要清除所有紀錄嗎？經驗值、等級、收藏品、金幣、已購買的主題、打字數、練習時間都會歸零，而且無法復原。')) return;
     backup(true); // 清除前先備份一份
     data = normalize({});
+    ls.set(KEY, JSON.stringify(data)); // 直接覆蓋（使用者確認要清除），不做欄位合併
     shownLevel = 1;
     setTier(document.body, tierOf(1));
     saveNow(); renderChip(); renderPanel();
