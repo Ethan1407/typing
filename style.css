@@ -866,3 +866,4 @@ html { scrollbar-gutter: stable; }
 #drillMsg:empty { min-height: 20px; }
 @media (max-width: 720px) { .keyboard:empty { min-height: 207px; } }
 #drillQueue:empty { min-height: 51px; }
+.search-hist { margin: 0 0 16px; }

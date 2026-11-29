@@ -565,8 +565,9 @@ function showLastSearch() {
 function doSearch(noSave) {
   const q = $('searchInput').value.trim();
   const out = $('searchResult');
-  if (!q) { out.innerHTML = searchHistoryHtml(); return; }
-  if (noSave !== true) rememberSearch(q);
+  if (noSave !== true && q) rememberSearch(q);
+  $('searchHist').innerHTML = searchHistoryHtml(); // 最近查過放在結果上面
+  if (!q) { out.innerHTML = ''; return; }
   if (/^[a-zA-Z]{1,5}$/.test(q)) {
     const code = q.toLowerCase();
     const exact = (CODE2CH.get(code) || []).slice().sort((a, b) => rank(a) - rank(b));
@@ -577,14 +578,14 @@ function doSearch(noSave) {
       <div class="code-line">${keycaps(code)}<span class="code-alt">${code.toUpperCase()}</span></div>
       <div class="sim-group"><h4>這個字碼打出的字</h4><div class="sim-list">${exact.length ? exact.map(c => simItem(c, code)).join('') : '<span class="code-alt">沒有字</span>'}</div></div>
       ${more.length ? `<div class="sim-group"><h4>再多打一碼</h4><div class="sim-list">${more.slice(0, 30).map(([c, cc]) => simItem(c, cc)).join('')}</div></div>` : ''}
-    </div>` + searchHistoryHtml();
+    </div>`;
     return;
   }
   const chars = [...new Set([...q])].filter(c => /\S/.test(c));
   const found = chars.filter(c => DICT.has(c)).slice(0, 12);
   const missing = chars.filter(c => !DICT.has(c));
   out.innerHTML = found.map(renderCard).join('') +
-    (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '') + searchHistoryHtml();
+    (missing.length ? `<p class="empty">查不到：${esc(missing.join(' '))}（標點符號或碼表沒有的字）</p>` : '');
 }
 
 /* =========================================================
@@ -1086,10 +1087,10 @@ $('searchInput').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); doSearch(); }
 });
 $('searchBtn').addEventListener('click', doSearch);
-$('searchResult').addEventListener('click', e => {
+$('searchHist').addEventListener('click', e => {
   const it = e.target.closest('.sh-item');
   if (it) { $('searchInput').value = it.dataset.q; doSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  if (e.target.closest('#shClear')) { settings.searchHist = []; saveSettings(); e.target.closest('.search-hist').remove(); }
+  if (e.target.closest('#shClear')) { settings.searchHist = []; saveSettings(); $('searchHist').innerHTML = ''; }
 });
 $('searchResult').addEventListener('click', e => {
   const sim = e.target.closest('.sim');
