@@ -33,7 +33,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="倉頡練習">
-  <link rel="stylesheet" href="style.css?v=202611290753">
+  <link rel="stylesheet" href="style.css?v=202611290756">
   <!-- Vercel Web Analytics（部署到 Vercel 後才會運作） -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -92,6 +92,7 @@
   <div id="imeWarn" class="ime-warn" hidden>偵測到中文輸入法，請先切換成英文輸入（通常按 Shift 或 Ctrl+Space）再練習。</div>
 
   <main data-nosnippet>
+    <button class="btn back-btn" id="backBtn" hidden>← 上一頁</button>
     <!-- ========== 14 天學習路線 ========== -->
     <section id="tab-course" class="panel">
       <div id="courseBox"></div>
@@ -222,7 +223,6 @@
 
     <!-- ========== 字碼查詢 ========== -->
     <section id="tab-search" class="panel">
-      <button class="btn back-btn" id="backBtn" hidden>← 上一頁</button>
       <div class="search-box">
         <input id="searchInput" type="text" autocomplete="off"
                placeholder="打字查字碼、貼上整段文字，或輸入字碼／字根反查（例如 hqi、手竹戈）">
@@ -360,12 +360,12 @@
     </div>
   </footer>
 
-  <script src="data/cangjie-dict.js?v=202611290753"></script>
-  <script src="data/texts.js?v=202611290753"></script>
-  <script src="data/zigen.js?v=202611290753"></script>
-  <script src="data/course.js?v=202611290753"></script>
-  <script src="data/split.js?v=202611290753"></script>
-  <script src="data/colors.js?v=202611290753"></script>
+  <script src="data/cangjie-dict.js?v=202611290756"></script>
+  <script src="data/texts.js?v=202611290756"></script>
+  <script src="data/zigen.js?v=202611290756"></script>
+  <script src="data/course.js?v=202611290756"></script>
+  <script src="data/split.js?v=202611290756"></script>
+  <script src="data/colors.js?v=202611290756"></script>
   <div class="lv-toast" id="lvToast" data-nosnippet hidden></div>
 
   <!-- 測驗分享圖 -->
@@ -395,11 +395,11 @@
     </div>
   </div>
 
-  <script src="themes.js?v=202611290753"></script>
-  <script src="themes2.js?v=202611290753"></script>
-  <script src="themes3.js?v=202611290753"></script>
-  <script src="themes4.js?v=202611290753"></script>
-  <script src="progress.js?v=202611290753"></script>
-  <script src="app.js?v=202611290753"></script>
+  <script src="themes.js?v=202611290756"></script>
+  <script src="themes2.js?v=202611290756"></script>
+  <script src="themes3.js?v=202611290756"></script>
+  <script src="themes4.js?v=202611290756"></script>
+  <script src="progress.js?v=202611290756"></script>
+  <script src="app.js?v=202611290756"></script>
 </body>
 </html>

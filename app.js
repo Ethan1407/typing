@@ -1111,7 +1111,15 @@ function renderCourse() {
 }
 $('courseBox').addEventListener('click', e => {
   const b = e.target.closest('[data-ctask]');
-  if (b) { const d = window.COURSE.find(x => x.day === +b.dataset.cday); courseGo(d.tasks[+b.dataset.ctask][1]); }
+  if (b) {
+    const d = window.COURSE.find(x => x.day === +b.dataset.cday);
+    const from = { tab: 'course', view: null, y: window.scrollY };
+    courseGo(d.tasks[+b.dataset.ctask][1]);
+    // 從課程跳過去的：顯示「上一頁」可以回到課程
+    backTo = from;
+    try { history.pushState({ look: 'course' }, ''); } catch { /* 忽略 */ }
+    $('backBtn').hidden = false;
+  }
 });
 $('courseBox').addEventListener('change', e => {
   const c = e.target.closest('[data-cdone]');
