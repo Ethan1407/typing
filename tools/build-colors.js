@@ -27,6 +27,59 @@ function parse(a, i) {
 }
 const nodeAt = (n, p) => { for (const i of p) { if (!n || !n.kids) return null; n = n.kids[i]; } return n; };
 
+// 同一個部件的不同寫法（偏旁）視為相同
+const SAME = [['言', '訁'], ['人', '亻'], ['水', '氵', '氺'], ['手', '扌'], ['心', '忄', '⺗'], ['火', '灬'], ['糸', '糹', '纟'], ['金', '釒', '钅'],
+  ['食', '飠', '饣'], ['衣', '衤'], ['示', '礻'], ['犬', '犭'], ['玉', '王', '𤣩'], ['肉', '月', '⺼'], ['足', '𧾷'], ['艸', '艹', '䒑'], ['竹', '⺮'],
+  ['阜', '邑', '阝'], ['刀', '刂'], ['辵', '辶'], ['雨', '⻗'], ['爪', '爫'], ['網', '罒'], ['老', '耂'], ['羊', '𦍌'], ['彐', '⺕'], ['小', '⺌'],
+  ['己', '巳', '已'], ['手', '龵', '扌'], ['人', '入', '亻'], ['䒑', '丷一'], ['业', '业一']];
+const SAME_OF = new Map(); SAME.forEach(g => g.forEach(c => SAME_OF.set(c, g)));
+const same = (a, b) => a === b || (SAME_OF.has(a) && SAME_OF.get(a).includes(b));
+
+// 把一個字展開成部件樹：每個節點記下它涵蓋哪幾筆（用 Make Me a Hanzi 的 matches，部件再用它自己的 matches 往下拆）
+function strokeTree(ch, strokes, depth) {
+  const node = { ch, strokes, kids: null };
+  const m = mmah.get(ch);
+  if (depth > 3 || !m || !m.matches || !m.decomposition || m.matches.length !== strokes.length) return node;
+  const [t] = parse([...m.decomposition], 0);
+  if (!t.kids) return node;
+  const qCount = [...m.decomposition].filter(x => x === '？').length;
+  const build = (tn, prefix) => {
+    const mine = strokes.filter((_, i) => { const p = m.matches[i]; return p && prefix.every((x, j) => p[j] === x); });
+    if (tn.ch) {
+      // 只有一個不明部件（？）時，對不到任何部件的筆畫都屬於它
+      if (tn.ch === '？') return { ch: '？', strokes: qCount === 1 ? [...mine, ...strokes.filter((_, i) => !m.matches[i])] : mine, kids: null };
+      // 葉子部件：用它自己的拆法再往下展開（筆畫順序相同）
+      return strokeTree(tn.ch, mine, depth + 1);
+    }
+    return { ch: null, strokes: mine, kids: tn.kids.map((k, i) => build(k, [...prefix, i])) };
+  };
+  const inner = build(t, []);
+  node.kids = inner.kids;
+  // 有筆畫對不到任何部件（matches 是 null）：這一層不能用
+  const covered = new Set(node.kids.flatMap(function all(k) { return k.strokes; }));
+  if (covered.size !== strokes.length) node.kids = null;
+  return node;
+}
+// 用拆字的部件（依序）去「蓋」部件樹：每個部件必須剛好對到樹上的一個節點
+// 節點底下的部件依序接起來（給「一組部件」用，例如「业羊」）
+const leafStr = n => n.ch ? n.ch : (n.kids || []).map(leafStr).join('');
+function cover(node, parts, i) {
+  if (i < parts.length && node.strokes.length) {
+    const p = parts[i].part;
+    if ((node.ch && same(node.ch, p)) || ([...p].length > 1 && leafStr(node) === p) || (!node.ch && same(leafStr(node), p))) return [[node], i + 1];
+    if (node.ch === '？') return [[node], i + 1]; // 不明部件：對應到拆字的這一個部件
+  }
+  if (!node.kids) return null;
+  let acc = [], j = i;
+  for (const k of node.kids) {
+    if (!k.strokes.length) continue;
+    const r = cover(k, parts, j);
+    if (!r) return null;
+    acc = acc.concat(r[0]); j = r[1];
+  }
+  return [acc, j];
+}
+
 const out = {};
 for (const v of ['5', '3']) {
   const lines = [];
@@ -36,32 +89,13 @@ for (const v of ['5', '3']) {
     total++;
     const parts = s.split(';').map(p => { const [part, , , g] = p.split(','); return { part, g: +g }; });
     const m = mmah.get(ch);
-    if (!m || !m.matches || !m.decomposition) continue;
-    const [tree] = parse([...m.decomposition], 0);
-    if (!tree.kids) continue;
-    const head = parts.map((p, i) => [p, i]).filter(([p]) => p.g === 0).map(([, i]) => i);
-    const body = parts.map((p, i) => [p, i]).filter(([p]) => p.g === 1).map(([, i]) => i);
-    if (!head.length || !body.length) continue;
-    // 最上層：第一個是字首，其餘是字身
-    const pick = (group, sub, p, depth) => {
-      if (group.length === 1) return group[0];
-      // 組內有好幾個部件：如果 Make Me a Hanzi 在這一層也剛好分成同樣多塊，就照順序對應
-      if (sub && sub.kids && sub.kids.length === group.length && p.length > depth) return group[p[depth]];
-      return -1;
-    };
-    let bad = false;
-    const idx = m.matches.map(p => {
-      if (!p || !p.length) return -1;
-      if (tree.kids.length === 2) {
-        return p[0] === 0 ? pick(head, tree.kids[0], p, 1) : pick(body, tree.kids[1], p, 1);
-      }
-      // 三塊（⿲⿳）：第一塊是字首，後兩塊是字身
-      if (p[0] === 0) return pick(head, tree.kids[0], p, 1);
-      return body.length === tree.kids.length - 1 ? body[p[0] - 1] : body.length === 1 ? body[0] : -1;
-    });
-    // 每個部件至少要分到一筆，而且不能有對不到的筆畫，否則寧可不顯示
-    if (idx.includes(-1) || parts.some((_, i) => !idx.includes(i))) bad = true;
-    if (bad || idx.some(x => x > 9)) continue;
+    if (!m || !m.matches) continue;
+    const tree = strokeTree(ch, m.matches.map((_, i) => i), 0);
+    const r = cover(tree, parts, 0);
+    if (!r || r[1] !== parts.length) continue;
+    const idx = m.matches.map(() => -1);
+    r[0].forEach((node, pi) => node.strokes.forEach(si => { idx[si] = pi; }));
+    if (idx.includes(-1) || idx.some(x => x > 9)) continue;
     ok++;
     lines.push(ch + idx.join(''));
   }

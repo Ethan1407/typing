@@ -165,7 +165,7 @@ const kb = {
 
 // 倉頡用不到、按到要算錯的鍵
 const BAD_KEYS = { Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '|' };
-const DRILL_MSG = '直接按鍵盤輸入字碼 · <kbd>空白鍵</kbd> 看答案 · <kbd>Esc</kbd> 跳過';
+const DRILL_MSG = '直接按鍵盤輸入字碼 · <kbd>空白鍵</kbd> 開關字碼提示 · <kbd>Esc</kbd> 跳過';
 
 /* =========================================================
  * 打字音效（設定裡可開關）
@@ -273,7 +273,11 @@ const drill = {
     if (this.lock) { clearTimeout(this.nextTimer); this.next(); if (k === 'escape') return; }
     if (k.startsWith('bad:')) k = k.slice(4); // 標點等非字根鍵：一定算錯
     if (k === 'escape') { this.streak = 0; this.next(); return; }
-    if (k === 'space') { this.revealed = true; this.streak = 0; this.render(); return; }
+    if (k === 'space') { // 空白鍵：開關「提示字碼」（和上方的勾選框同步）
+      settings.drillHint = !settings.drillHint; saveSettings();
+      $('drillHint').checked = settings.drillHint;
+      this.render(); return;
+    }
     if (k === 'backspace') { this.buf = this.buf.slice(0, -1); this.render(); return; }
     if (!this.t0) this.t0 = performance.now();
     const nb = this.buf + k;
